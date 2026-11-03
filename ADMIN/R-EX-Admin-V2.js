@@ -2314,6 +2314,10 @@ window.initAdminCoupons = function initAdminCoupons(page) {
     const newEmailInput = page.querySelector("#adminCustomerNewEmail");
     const sendEmailButton = page.querySelector("#adminCustomerSendEmailConfirm");
     const emailStatus = page.querySelector("#adminCustomerEmailStatus");
+    const deletionButton = page.querySelector("#adminCustomerDeleteAccount");
+    const deletionVerified = page.querySelector("#adminCustomerDeletionVerified");
+    const deletionReference = page.querySelector("#adminCustomerDeletionReference");
+    const deletionStatus = page.querySelector("#adminCustomerDeleteStatus");
 
     function todayInDubai() {
       const parts = new Intl.DateTimeFormat("en-CA", {
@@ -2395,6 +2399,9 @@ window.initAdminCoupons = function initAdminCoupons(page) {
       newEmailInput.value = "";
       editStatus.textContent = "";
       emailStatus.textContent = "";
+      if (deletionStatus) deletionStatus.textContent = "";
+      if (deletionVerified) deletionVerified.checked = false;
+      if (deletionReference) deletionReference.value = "";
       editForm.hidden = true;
       emailForm.hidden = true;
       detail.hidden = false;
@@ -2564,6 +2571,68 @@ window.initAdminCoupons = function initAdminCoupons(page) {
         sendEmailButton.disabled = false;
       }
     });
+
+    if (deletionButton && deletionStatus && deletionVerified && deletionReference) {
+      deletionButton.addEventListener("click", async function () {
+        const customer = selectedCustomer;
+        if (!customer || deletionButton.disabled) return;
+        if (!deletionVerified.checked) {
+          deletionStatus.textContent = "First verify this customer's deletion request via WhatsApp.";
+          return;
+        }
+        deletionButton.disabled = true;
+        deletionStatus.textContent = "Checking orders, payments and Storage before deletion...";
+        const invoke = async (body) => {
+          const { data, error } = await rexSupabase.functions.invoke("rex-admin-delete-customer", { body });
+          if (error) {
+            const response = error.context;
+            let details = null;
+            if (response && typeof response.json === "function") {
+              try { details = await response.json(); } catch (_) {}
+            }
+            throw new Error(details?.error || error.message || "Could not check account deletion.");
+          }
+          if (data?.error) throw new Error(data.error + (Array.isArray(data.blockers) ? " " + data.blockers.join(" ") : ""));
+          return data;
+        };
+        try {
+          const preview = await invoke({ action: "preview", userId: customer.user_id });
+          if (selectedCustomer?.user_id !== customer.user_id) throw new Error("Customer selection changed. Restart review.");
+          if (!preview.canDelete) {
+            deletionStatus.textContent = "DELETION BLOCKED: " + (preview.blockers || []).join(" | ");
+            return;
+          }
+          const warning = `This permanently deletes the R-EX account for ${customer.email || customer.user_id}.\n` +
+            `Associated order records retained: ${preview.orderCount}.\n` +
+            `Addresses, cart, wishlist and Rewards will be removed.\n` +
+            `This cannot be undone.\n\n` +
+            `To confirm, type exactly: ${preview.confirmationPhrase}`;
+          const typed = window.prompt(warning, "");
+          if (typed === null) { deletionStatus.textContent = "Deletion cancelled."; return; }
+          if (typed.trim() !== preview.confirmationPhrase) {
+            deletionStatus.textContent = "Confirmation did not match; nothing was deleted.";
+            return;
+          }
+          if (!window.confirm("FINAL CONFIRMATION: Permanently delete this account and its Rewards?")) {
+            deletionStatus.textContent = "Deletion cancelled."; return;
+          }
+          if (!deletionVerified.checked) throw new Error("Verify the WhatsApp request again.");
+          const response = await invoke({
+            action: "delete", userId: customer.user_id, whatsappVerified: true,
+            confirmationPhrase: typed.trim(), requestReference: deletionReference.value.trim(),
+          });
+          if (!response?.deleted) throw new Error("No success confirmation was received. Check server audit before retrying.");
+          selectedCustomer = null;
+          detail.hidden = true;
+          deletionStatus.textContent = "Customer account removed.";
+          await loadCustomers();
+          state.textContent = `Account deleted. Audit reference: ${response.auditId || "recorded"}. Historical orders retained: ${response.retainedOrderCount || 0}.`;
+        } catch (error) {
+          console.error("[R-EX] Account deletion failed:", error);
+          deletionStatus.textContent = error?.message || "Account deletion failed. No changes confirmed.";
+        } finally { deletionButton.disabled = false; }
+      });
+    }
 
     loadCustomers();
   }
