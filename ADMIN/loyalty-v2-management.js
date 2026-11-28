@@ -17,8 +17,41 @@
     if(typeof rexSupabase==="undefined") return;
     const root=el("section"); root.id="rexLoyaltyV2Management"; root.style.marginTop="32px";
     root.append(el("h2","LOYALTY MANAGEMENT"));
+    const style=el("style");style.textContent=`
+      #rexLoyaltyV2Management [hidden]{display:none!important}
+      #rexLoyaltyV2Management .rex-loyalty-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+      #rexLoyaltyV2Management .rex-loyalty-tab{padding:17px 12px;background:#fffdf9;border:1px solid #d5cec4;text-align:left;color:#262621;cursor:pointer;font:600 13px Arial,sans-serif}
+      #rexLoyaltyV2Management .rex-loyalty-tab[aria-pressed=true]{background:#242621;color:#fff;border-color:#242621}
+      #rexLoyaltyV2Management .rex-loyalty-tab small{display:block;font-weight:400;font-size:11px;margin-top:7px;opacity:.8}
+      #rexLoyaltyV2Management .rex-loyalty-pane{padding:22px;border:1px solid #d5cec4;background:#fffdf9}
+      #rexLoyaltyV2Management .rex-loyalty-pane h3{margin:0;font-size:20px}
+      #rexLoyaltyV2Management table{margin-top:16px;font-size:12px}
+      #rexLoyaltyV2Management th{padding:12px 8px;background:#f1ede6;white-space:nowrap;font-size:11px;text-transform:uppercase;letter-spacing:.3px}
+      #rexLoyaltyV2Management td{padding:12px 8px!important;vertical-align:middle}
+      #rexLoyaltyV2Management form{background:#f5f2ed;border:1px solid #d5cec4;padding:20px;box-sizing:border-box}
+      #rexLoyaltyV2Management form label{display:grid;gap:6px;font-size:12px;font-weight:600}
+      #rexLoyaltyV2Management form input:not([type=checkbox]),#rexLoyaltyV2Management form select{width:100%;padding:10px;border:1px solid #c9c1b7;background:#fff;color:#222;box-sizing:border-box;min-height:40px}
+      #rexLoyaltyV2Management form label:has(input[type=checkbox]){display:flex;align-items:center;gap:9px}
+      #rexLoyaltyV2Management .rex-status{font-weight:600;text-transform:capitalize}
+      @media(max-width:900px){#rexLoyaltyV2Management .rex-loyalty-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}#rexLoyaltyV2Management .rex-loyalty-pane{padding:14px}}
+    `;root.append(style);
+    const nav=el("div",undefined,"rex-loyalty-tabs");root.append(nav);
+    const panes=[],tabs=[];
+    const descriptions=["Manage stock & costs","Track gift fulfillment","Manage customer reviews","Monitor notifications"];
+    function selectTab(index){panes.forEach((p,i)=>{p.hidden=i!==index;tabs[i].setAttribute("aria-pressed",String(i===index));});}
+    function format(field,value){
+      if(value===null||value===undefined)return "—";
+      if(field==="is_active")return value?"Active":"Inactive";
+      if(field==="unit_cost")return "AED "+Number(value).toFixed(2);
+      if(field.endsWith("_at")){const d=new Date(value);return Number.isNaN(d.getTime())?String(value):new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Dubai",dateStyle:"medium",timeStyle:"short"}).format(d);}
+      if(field.endsWith("_id"))return String(value).length>16?String(value).slice(0,8)+"…"+String(value).slice(-4):String(value);
+      if(["gift_type","event_type","status","moderation_status"].includes(field))return String(value).replace(/_/g," ").replace(/^./,c=>c.toUpperCase());
+      return String(value);
+    }
     for(const spec of sections){
-      const section=el("section"); section.style.margin="24px 0";
+      const index=panes.length;
+      const section=el("section",undefined,"rex-loyalty-pane");section.style.margin="16px 0";section.hidden=index!==0;
+      const tab=el("button",spec.title,"rex-loyalty-tab");tab.type="button";tab.append(el("small",descriptions[index]));tab.setAttribute("aria-pressed",String(index===0));tab.onclick=()=>selectTab(index);nav.append(tab);tabs.push(tab);panes.push(section);
       const header=el("div"); header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
       header.append(el("h3",spec.title));
       const btn=el("button","LOAD / REFRESH","admin-loyalty-open"); btn.type="button"; header.append(btn); section.append(header);
@@ -38,7 +71,7 @@
       }
       const wrap=el("div"); wrap.style.overflowX="auto"; section.append(wrap);
       const table=el("table"); table.style.cssText="width:100%;text-align:left;border-collapse:collapse";
-      const head=el("thead"); const hr=el("tr"); spec.labels.forEach(label=>hr.append(el("th",label))); if(["loyalty_gift_inventory","loyalty_product_reviews","customer_email_outbox"].includes(spec.table))hr.append(el("th","Action")); head.append(hr); table.append(head);
+      const head=el("thead"); const hr=el("tr"); spec.labels.forEach((label,i)=>{if(spec.fields[i]!=="id")hr.append(el("th",label));}); if(["loyalty_gift_inventory","loyalty_product_reviews","customer_email_outbox"].includes(spec.table))hr.append(el("th","Action")); head.append(hr); table.append(head);
       const body=el("tbody"); table.append(body); wrap.append(table); table.hidden=true;
       btn.addEventListener("click",async()=>{
         btn.disabled=true; body.replaceChildren(); table.hidden=true; status.textContent="Loading...";
@@ -47,7 +80,7 @@
           if(error) throw error;
           if(page.dataset.rexAdminAuthorized!=="true") return;
           for(const item of data||[]){
-            const row=el("tr"); for(const field of spec.fields){const value=item[field]; const cell=el("td",value===null||value===undefined?"—":String(value)); cell.style.cssText="padding:10px 6px;border-bottom:1px solid rgba(128,128,128,.25);overflow-wrap:anywhere";row.append(cell);} if(spec.table==="loyalty_gift_inventory"){const td=el("td");const edit=el("button","EDIT","admin-loyalty-open");edit.type="button";edit.onclick=()=>editGift(item);td.append(edit);row.append(td);}
+            const row=el("tr"); for(const field of spec.fields){if(field==="id")continue;const value=item[field]; const cell=el("td",format(field,value));if(field.endsWith("_id")&&value)cell.title=String(value);if(["status","moderation_status","is_active"].includes(field))cell.className="rex-status"; cell.style.cssText="padding:10px 6px;border-bottom:1px solid rgba(128,128,128,.25);overflow-wrap:anywhere";row.append(cell);} if(spec.table==="loyalty_gift_inventory"){const td=el("td");const edit=el("button","EDIT","admin-loyalty-open");edit.type="button";edit.onclick=()=>editGift(item);td.append(edit);row.append(td);}
             if(spec.table==="loyalty_product_reviews"){const td=el("td");for(const value of ["published","hidden"]){const action=el("button",value==="published"?"PUBLISH":"HIDE","admin-loyalty-open");action.type="button";action.disabled=item.moderation_status===value;action.onclick=async()=>{if(value==="hidden"&&!window.confirm("Hide only content that violates the review policy. Continue?"))return;action.disabled=true;try{const {data,error}=await rexSupabase.from(spec.table).update({moderation_status:value}).eq("id",item.id).eq("moderation_status",item.moderation_status).select("id").single();if(error||!data)throw error||new Error("No change");btn.click();}catch(e){status.textContent="Moderation failed. Refresh before retrying.";action.disabled=false;}};td.append(action);}row.append(td);} if(spec.table==="customer_email_outbox"){const td=el("td");if(item.status==="failed"&&!item.sent_at&&item.event_type!=="points_expiry"){const retry=el("button","RETRY EMAIL","admin-loyalty-open");retry.type="button";retry.onclick=async()=>{if(!window.confirm("Queue one retry for this failed email?"))return;retry.disabled=true;try{const {data,error}=await rexSupabase.functions.invoke("rex-loyalty-admin-retry",{body:{id:String(item.id)}});if(error||!data?.queued)throw error||new Error("Not eligible");btn.click();}catch(e){status.textContent="Retry not queued. Refresh before trying again.";retry.disabled=false;}};td.append(retry);}row.append(td);} body.append(row);
           }
           table.hidden=!data?.length; status.textContent=data?.length?data.length+" records (latest 100).":"No records.";
