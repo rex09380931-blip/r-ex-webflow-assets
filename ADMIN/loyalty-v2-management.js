@@ -5,7 +5,7 @@
     { title:"Gift Inventory", table:"loyalty_gift_inventory", fields:["id","name","gift_type","stock_quantity","unit_cost","is_active"], labels:["ID","Gift","Type","Stock","Unit cost (AED)","Active"] },
     { title:"Gift Tracking", table:"loyalty_gift_entitlements", fields:["user_id","gift_type","status","order_id","expires_at","delivered_at"], labels:["Member","Type","Status","Order","Expiry","Delivered"] },
     { title:"Product Reviews", table:"loyalty_product_reviews", fields:["id","product_id","order_id","rating","review_text","moderation_status","bonus_points"], labels:["ID","Product","Order","Rating","Review","Status","Points"] },
-    { title:"Email History", table:"customer_email_outbox", fields:["event_type","user_id","status","attempts","scheduled_at","sent_at"], labels:["Event","Member","Status","Attempts","Scheduled","Sent"] }
+    { title:"Email History", table:"customer_email_outbox", fields:["id","event_type","user_id","status","attempts","scheduled_at","sent_at","last_error"], labels:["ID","Event","Member","Status","Attempts","Scheduled","Sent","Error"] }
   ];
   function el(tag, text, cls) {
     const node=document.createElement(tag); if(text!==undefined) node.textContent=text; if(cls) node.className=cls; return node;
@@ -38,7 +38,7 @@
       }
       const wrap=el("div"); wrap.style.overflowX="auto"; section.append(wrap);
       const table=el("table"); table.style.cssText="width:100%;text-align:left;border-collapse:collapse";
-      const head=el("thead"); const hr=el("tr"); spec.labels.forEach(label=>hr.append(el("th",label))); if(["loyalty_gift_inventory","loyalty_product_reviews"].includes(spec.table))hr.append(el("th","Action")); head.append(hr); table.append(head);
+      const head=el("thead"); const hr=el("tr"); spec.labels.forEach(label=>hr.append(el("th",label))); if(["loyalty_gift_inventory","loyalty_product_reviews","customer_email_outbox"].includes(spec.table))hr.append(el("th","Action")); head.append(hr); table.append(head);
       const body=el("tbody"); table.append(body); wrap.append(table); table.hidden=true;
       btn.addEventListener("click",async()=>{
         btn.disabled=true; body.replaceChildren(); table.hidden=true; status.textContent="Loading...";
@@ -48,7 +48,7 @@
           if(page.dataset.rexAdminAuthorized!=="true") return;
           for(const item of data||[]){
             const row=el("tr"); for(const field of spec.fields){const value=item[field]; const cell=el("td",value===null||value===undefined?"—":String(value)); cell.style.cssText="padding:10px 6px;border-bottom:1px solid rgba(128,128,128,.25);overflow-wrap:anywhere";row.append(cell);} if(spec.table==="loyalty_gift_inventory"){const td=el("td");const edit=el("button","EDIT","admin-loyalty-open");edit.type="button";edit.onclick=()=>editGift(item);td.append(edit);row.append(td);}
-            if(spec.table==="loyalty_product_reviews"){const td=el("td");for(const value of ["published","hidden"]){const action=el("button",value==="published"?"PUBLISH":"HIDE","admin-loyalty-open");action.type="button";action.disabled=item.moderation_status===value;action.onclick=async()=>{if(value==="hidden"&&!window.confirm("Hide only content that violates the review policy. Continue?"))return;action.disabled=true;try{const {data,error}=await rexSupabase.from(spec.table).update({moderation_status:value}).eq("id",item.id).eq("moderation_status",item.moderation_status).select("id").single();if(error||!data)throw error||new Error("No change");btn.click();}catch(e){status.textContent="Moderation failed. Refresh before retrying.";action.disabled=false;}};td.append(action);}row.append(td);} body.append(row);
+            if(spec.table==="loyalty_product_reviews"){const td=el("td");for(const value of ["published","hidden"]){const action=el("button",value==="published"?"PUBLISH":"HIDE","admin-loyalty-open");action.type="button";action.disabled=item.moderation_status===value;action.onclick=async()=>{if(value==="hidden"&&!window.confirm("Hide only content that violates the review policy. Continue?"))return;action.disabled=true;try{const {data,error}=await rexSupabase.from(spec.table).update({moderation_status:value}).eq("id",item.id).eq("moderation_status",item.moderation_status).select("id").single();if(error||!data)throw error||new Error("No change");btn.click();}catch(e){status.textContent="Moderation failed. Refresh before retrying.";action.disabled=false;}};td.append(action);}row.append(td);} if(spec.table==="customer_email_outbox"){const td=el("td");if(item.status==="failed"&&!item.sent_at&&item.event_type!=="points_expiry"){const retry=el("button","RETRY EMAIL","admin-loyalty-open");retry.type="button";retry.onclick=async()=>{if(!window.confirm("Queue one retry for this failed email?"))return;retry.disabled=true;try{const {data,error}=await rexSupabase.functions.invoke("rex-loyalty-admin-retry",{body:{id:String(item.id)}});if(error||!data?.queued)throw error||new Error("Not eligible");btn.click();}catch(e){status.textContent="Retry not queued. Refresh before trying again.";retry.disabled=false;}};td.append(retry);}row.append(td);} body.append(row);
           }
           table.hidden=!data?.length; status.textContent=data?.length?data.length+" records (latest 100).":"No records.";
         }catch(e){status.textContent="Unable to load records. Check administrator access.";}
