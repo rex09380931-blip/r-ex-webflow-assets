@@ -1,4 +1,4 @@
-/* R-EX Admin | Pre-order launch controls. v1.0.0
+/* R-EX Admin | Pre-order launch controls. v1.1.0
    Shows each pre-order offer's launch checklist, the paid-checkout switch, and the
    invitation emails (send one / send all unsent). All checks are enforced server-side:
    rex_preorder_admin_launch_status, rex_preorder_admin_set_paid_checkout (admin only)
@@ -50,6 +50,31 @@
       " · Paid pre-orders: " + (o.paid_orders || 0), "margin:4px 0;font-size:12px;opacity:.8"));
     var c = checklist(o); box.append(c.ul);
 
+    // Quantity limit per size (how many units of each size can be sold in this pre-order).
+    var vars = o.variants || [];
+    if (vars.length) {
+      box.append(el("p", "QUANTITY LIMITS (units available per size)", "margin:8px 0 4px;font-weight:700;font-size:12px"));
+      var grid = el("div", null, "display:flex;flex-wrap:wrap;gap:8px;margin-bottom:6px");
+      vars.forEach(function (v) {
+        var cell = el("div", null, "border:1px solid #ded5c8;padding:6px 8px;font-size:12px;background:#fff");
+        cell.append(el("div", (v.size || "") + " · " + (v.color || ""), "font-weight:700"));
+        cell.append(el("div", "Reserved " + v.reservations + " · Paid " + v.paid, "opacity:.75;font-size:11px"));
+        var inp = el("input", null, "width:70px;padding:4px;margin-top:4px;border:1px solid #8c8371");
+        inp.type = "number"; inp.min = "0"; inp.max = "100000"; inp.step = "1";
+        inp.value = v.limit == null ? "" : String(v.limit); inp.placeholder = "Not set";
+        cell.append(inp, btn("SAVE", async function () {
+          var n = Number(inp.value);
+          if (!inp.value.trim() || !Number.isInteger(n) || n < 0 || n > 100000) { say("Enter a whole number from 0 to 100000.", true); return; }
+          if (busy) return; busy = true;
+          try { var r = await sb().rpc("rex_preorder_admin_set_variant_limit", { p_offer: o.offer_id, p_variant: v.variant_id, p_quantity: n }); if (r.error) throw r.error; say("Saved " + v.size + " / " + v.color + ": " + n + " units."); }
+          catch (e) { say("Limit not saved: " + (e.message || e), true); }
+          finally { busy = false; await load(); }
+        }));
+        grid.append(cell);
+      });
+      box.append(grid);
+    }
+
     var live = !!o.paid_checkout_enabled;
     box.append(el("p", "PAID CHECKOUT: " + (live ? "ON — invited customers can pay" : "OFF"),
       "margin:6px 0;font-weight:700;font-size:12px;color:" + (live ? "#315e49" : "#7a6a55")));
@@ -69,8 +94,17 @@
     box.append(el("p", "INVITATIONS: " + inv.length + " drafted · " + unsent.length + " unsent · " +
       inv.filter(function (i) { return i.state === "sent"; }).length + " sent · " +
       inv.filter(function (i) { return i.state === "failed"; }).length + " failed", "margin:12px 0 4px;font-weight:700;font-size:12px"));
-    box.append(el("p", "To create drafts: in the campaign area above use PREPARE BATCH, then PREPARE EMAIL DRAFTS. Sending needs PAID CHECKOUT ON.",
+    box.append(el("p", "PREPARE INVITATIONS picks confirmed reservations in reservation order, up to each size's limit, and creates unsent email drafts. Nothing is sent until you press SEND.",
       "margin:0 0 6px;font-size:11px;opacity:.75"));
+    box.append(btn("PREPARE INVITATIONS", async function () {
+      if (busy) return;
+      if (!c.ready) { say("Complete the checklist first (Stage 2, price, delivery, quantity limits).", true); return; }
+      busy = true;
+      try { var r = await sb().rpc("rex_preorder_admin_prepare_invitations", { p_offer: o.offer_id, p_max: 100 }); if (r.error) throw r.error;
+        say("Prepared " + (r.data.prepared || 0) + " reservation(s). Unsent drafts: " + (r.data.total_drafts || 0) + ". No email sent yet."); }
+      catch (e) { say("Could not prepare invitations: " + (e.message || e), true); }
+      finally { busy = false; await load(); }
+    }));
     if (unsent.length) {
       box.append(btn("SEND ALL " + unsent.length + " UNSENT INVITATIONS", async function () {
         if (busy || !live) { if (!live) say("Turn paid checkout ON before sending invitations.", true); return; }
@@ -131,7 +165,7 @@
     panel = el("section", null, "border:2px solid #191c19;background:#f2eee8;color:#191c19;padding:16px;margin:0 0 18px;font-family:Arial,sans-serif");
     panel.id = "rexPreorderLaunch";
     panel.append(el("h3", "PRE-ORDER LAUNCH CONTROLS", "margin:0 0 4px;font-size:15px;letter-spacing:2px"));
-    panel.append(el("p", "1) Add Product → status Pre-order · 2) Stage settings: Stage 2, price, max reservations, delivery · 3) Quantity limit for every size · 4) Paid checkout ON · 5) Prepare batch + drafts · 6) Send invitations. Paid pre-orders appear in ORDERS with address and phone.",
+    panel.append(el("p", "1) Add Product → status Pre-order · 2) Stage settings: Stage 2, price, max reservations, delivery · 3) Quantity limit for every size (below) · 4) Paid checkout ON · 5) Prepare invitations · 6) Send invitations. Paid pre-orders appear in ORDERS with address and phone.",
       "margin:0 0 8px;font-size:11px;line-height:1.7;opacity:.85"));
     panel.append(btn("REFRESH", load));
     var status = el("p", "", "margin:6px 0;font-size:12px"); status.setAttribute("data-status", ""); status.setAttribute("role", "status");
