@@ -157,7 +157,7 @@
           row.append(td(resultSummary(r.settlement)));
           row.append(td(format("created_at",r.created_at)));
           const actions=el("td");actions.className="rex-return-actions";
-          if(r.status!=="applied"&&!r.verified_refund){const b=el("button","VERIFY REFUND","admin-loyalty-open");b.type="button";b.disabled=!r.payment_id;b.title=r.payment_id?"":"No paid Ziina payment found for this order";b.onclick=()=>verifyForm(r);actions.append(b);}
+          if(r.status!=="applied"&&!r.verified_refund){const b=el("button","VERIFY REFUND","admin-loyalty-open");b.type="button";b.disabled=!r.payment_id;b.title=r.payment_id?"":"No paid Ziina payment found for this order";b.onclick=()=>verifyForm(r);actions.append(b);const m=el("button","CONFIRM MANUALLY","admin-loyalty-open");m.type="button";m.disabled=!r.payment_id;m.title="Refund already made by hand in the Ziina account";m.onclick=()=>manualForm(r);actions.append(m);}
           if(r.status!=="applied"&&r.verified_refund){
             const b=el("button","SETTLE","admin-loyalty-open");b.type="button";b.onclick=()=>settle(r,false,b);actions.append(b);
             if(r.settlement?.reason==="earned_cashback_already_spent"){const w=el("button","SETTLE + WRITE OFF","admin-loyalty-open");w.type="button";w.onclick=()=>settle(r,true,w);actions.append(w);}
@@ -183,6 +183,24 @@
         catch(err){status.textContent="Refund not verified: the refund must be completed in Ziina and match this order's payment and amount.";ok.disabled=false;}
       };
       formSlot.append(form);input.focus();
+    }
+
+    function manualForm(r){
+      formSlot.replaceChildren();
+      const form=el("form");form.style.cssText="display:grid;gap:10px;margin:12px 0;max-width:520px";
+      form.append(el("p","Order "+(r.order_number||r.order_id)+": confirm a refund you already made by hand in the Ziina account. The amount must equal the full amount expected for this return (the server checks it). This is recorded as a manual verification under your name. No money is moved.","rex-return-note"));
+      const l1=el("label","Refund reference (from Ziina)");const ref=el("input");ref.required=true;ref.maxLength=200;ref.autocomplete="off";l1.append(ref);
+      const l2=el("label","Refunded amount (AED)");const amt=el("input");amt.required=true;amt.type="number";amt.step="0.01";amt.min="0.01";l2.append(amt);
+      const l3=el("label","How you checked it (required)");const note=el("textarea");note.required=true;note.minLength=5;note.maxLength=500;note.rows=2;l3.append(note);
+      const ok=el("button","CONFIRM REFUND","admin-loyalty-open");ok.type="submit";const cancel=el("button","CANCEL","admin-loyalty-open");cancel.type="button";cancel.onclick=()=>form.remove();
+      form.append(l1,l2,l3,ok,cancel);
+      form.onsubmit=async e=>{
+        e.preventDefault();ok.disabled=true;status.textContent="Recording manual verification...";
+        try{const {error}=await rexSupabase.rpc("rex_v2_admin_verify_refund_manual",{p_event:r.id,p_reference:ref.value.trim(),p_amount:Number(amt.value),p_note:note.value.trim()});
+          if(error)throw error;form.remove();await refresh();status.textContent="Refund confirmed manually. You can now settle this return.";}
+        catch(err){status.textContent="Not confirmed: "+errorText(err,"check the amount and note.");ok.disabled=false;}
+      };
+      formSlot.append(form);ref.focus();
     }
 
     async function settle(r,writeOff,button){
