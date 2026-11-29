@@ -1,4 +1,4 @@
-/* R-EX Rewards V2 | Cart + Checkout shipping display (EN/AR). v1.0.2
+/* R-EX Rewards V2 | Cart + Checkout shipping display (EN/AR). v1.0.3
    Mirrors the server rule in rex_v2_create_pending_order_staged:
    Platinum (elite) ships free; otherwise free when the product value after discounts
    (before cashback) is AED 200 or more, else AED 20. The server remains the source of truth.
@@ -104,6 +104,7 @@
       var s = await sb.auth.getSession();
       var uid = s && s.data && s.data.session && s.data.session.user && s.data.session.user.id;
       if (!uid) return;
+      try { await sb.rpc("rex_v2_set_my_language", { p_language: AR ? "ar" : "en" }); } catch (e) { /* best effort: emails follow saved language */ }
       var r = await sb.from("loyalty_accounts").select("current_tier").eq("user_id", uid).maybeSingle();
       tier = r && r.data ? r.data.current_tier : null;
       if (window.__rexShippingV2Refresh) window.__rexShippingV2Refresh();

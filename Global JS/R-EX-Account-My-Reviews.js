@@ -1,4 +1,4 @@
-/* R-EX Rewards V2 | Account "My reviews" panel with edit + notifications with read state (EN/AR). v1.1.1
+/* R-EX Rewards V2 | Account "My reviews" panel with edit + notifications with read state (EN/AR). v1.2.0
    Uses rex_v2_my_reviews() and rex_v2_edit_my_review(); editing never adds points.
    All user text is rendered with textContent. */
 (function () {
@@ -176,7 +176,34 @@
     load();
   }
 
-  function mountAll(details) { mount(details); mountNotifications(details); }
+  /* Membership validity + renewal progress under the Rewards card; saves the page language for emails. */
+  var TIERS = AR ? { member: "كلاسيك", matt: "فضي", matt_vip: "ذهبي", elite: "بلاتيني" } : { member: "CLASSIC", matt: "SILVER", matt_vip: "GOLD", elite: "PLATINUM" };
+  function fmtNum(n) { return Number(n || 0).toLocaleString("en-US", { maximumFractionDigits: 0 }); }
+  function fmtDate(v) { try { return new Intl.DateTimeFormat(AR ? "ar-AE" : "en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Dubai", numberingSystem: "latn" }).format(new Date(v)); } catch (e) { return ""; } }
+  async function mountMembership() {
+    var sb = client(); if (!sb || !sb.rpc) return;
+    var card = document.getElementById("rexRewardsToggle");
+    if (!card || document.getElementById("rexMembershipStatus")) return;
+    try { await sb.rpc("rex_v2_set_my_language", { p_language: AR ? "ar" : "en" }); } catch (e) { /* language save is best effort */ }
+    var r; try { r = await sb.rpc("rex_v2_my_membership"); } catch (e) { return; }
+    if (!r || r.error || !r.data || document.getElementById("rexMembershipStatus")) return;
+    var m = r.data, name = TIERS[m.tier] || m.tier, text;
+    if (m.tier === "member" || !m.tier_expires_at) {
+      text = AR ? "مستوى كلاسيك بلا تاريخ انتهاء. النقاط الفعّالة هي المكتسبة خلال آخر 12 شهراً." : "Classic membership has no expiry date. Active points are those earned in the last 12 months.";
+    } else if (m.renewal_on_track) {
+      text = AR ? ("مستواك " + name + " صالح حتى " + fmtDate(m.tier_expires_at) + ". لديك " + fmtNum(m.active_points) + " نقطة فعّالة من " + fmtNum(m.renewal_points_required) + " مطلوبة للتجديد — أنت على المسار الصحيح.")
+                : ("Your " + name + " level is valid until " + fmtDate(m.tier_expires_at) + ". You have " + fmtNum(m.active_points) + " of the " + fmtNum(m.renewal_points_required) + " active points needed to renew — you are on track.");
+    } else {
+      text = AR ? ("مستواك " + name + " صالح حتى " + fmtDate(m.tier_expires_at) + ". للتجديد تحتاج " + fmtNum(m.renewal_points_required) + " نقطة فعّالة من آخر 12 شهراً؛ لديك " + fmtNum(m.active_points) + " (ينقصك " + fmtNum(m.renewal_points_missing) + ").")
+                : ("Your " + name + " level is valid until " + fmtDate(m.tier_expires_at) + ". To renew, you need " + fmtNum(m.renewal_points_required) + " active points from the last 12 months; you have " + fmtNum(m.active_points) + " (" + fmtNum(m.renewal_points_missing) + " more needed).");
+    }
+    var box = el("p", text, "margin:12px 0 0;padding:12px 14px;border:1px solid #d3c8ba;background:#f2eee6;color:#3a362f;font-size:12px;line-height:1.7");
+    box.id = "rexMembershipStatus"; box.setAttribute("role", "status");
+    var history = document.getElementById("rexPointsHistoryToggle");
+    if (history && history.parentNode) history.parentNode.insertBefore(box, history); else card.after(box);
+  }
+
+  function mountAll(details) { mount(details); mountNotifications(details); mountMembership(); }
 
   function watch() {
     var found = document.getElementById("rexRewardsDetails");
