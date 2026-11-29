@@ -180,7 +180,7 @@
         e.preventDefault();const ref=input.value.trim();if(!/^[A-Za-z0-9_-]{1,200}$/.test(ref))return;ok.disabled=true;status.textContent="Verifying with Ziina...";
         try{const {data,error}=await rexSupabase.functions.invoke("rex-loyalty-verify-refund",{body:{event_id:r.id,payment_id:r.payment_id,refund_reference:ref}});
           if(error||!data?.verified)throw error||new Error("Refund not verified");form.remove();await refresh();status.textContent="Refund verified. You can now settle this return.";}
-        catch(err){status.textContent="Refund not verified: the refund must be completed in Ziina and match this order's payment and amount.";ok.disabled=false;}
+        catch(err){status.textContent="Ziina could not verify this refund (refunds made in the Ziina dashboard are often not visible to the API). If you refunded it by hand, use CONFIRM MANUALLY.";ok.disabled=false;}
       };
       formSlot.append(form);input.focus();
     }
