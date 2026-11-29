@@ -1,4 +1,4 @@
-/* R-EX Rewards V2 | Cart + Checkout shipping display (EN/AR). v1.0.1
+/* R-EX Rewards V2 | Cart + Checkout shipping display (EN/AR). v1.0.2
    Mirrors the server rule in rex_v2_create_pending_order_staged:
    Platinum (elite) ships free; otherwise free when the product value after discounts
    (before cashback) is AED 200 or more, else AED 20. The server remains the source of truth.
@@ -53,6 +53,20 @@
         if (totalEl.textContent !== out) totalEl.textContent = out;
 
         var row = root.querySelector("[data-rex-shipping-promotion]");
+        if (!row) {
+          // Checkout builds its shipping row but never attaches it: add a plain row above the total.
+          var totalRow = totalEl.closest(".checkout-total-row, .cart-summary-row, .checkout-summary-row") || totalEl.parentElement;
+          row = root.querySelector("[data-rex-shipping-v2]");
+          if (!row && totalRow && totalRow.parentNode) {
+            row = document.createElement("div");
+            row.className = (kind === "cart" ? "cart" : "checkout") + "-summary-row";
+            row.dataset.rexShippingV2 = "1";
+            var lab = document.createElement("span"); lab.textContent = AR ? "الشحن" : "Shipping";
+            var val = document.createElement("strong"); val.className = "rex-shipping-free-price";
+            row.append(lab, val);
+            totalRow.parentNode.insertBefore(row, totalRow);
+          }
+        }
         if (row) {
           var oldPrice = row.querySelector(".rex-shipping-old-price");
           var price = row.querySelector(".rex-shipping-free-price");
