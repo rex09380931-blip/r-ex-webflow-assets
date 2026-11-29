@@ -1,4 +1,4 @@
-/* R-EX Rewards V2 | Account "My reviews" panel with edit + notifications with read state (EN/AR). v1.1.0
+/* R-EX Rewards V2 | Account "My reviews" panel with edit + notifications with read state (EN/AR). v1.1.1
    Uses rex_v2_my_reviews() and rex_v2_edit_my_review(); editing never adds points.
    All user text is rendered with textContent. */
 (function () {
@@ -10,7 +10,7 @@
     save: "حفظ التعديل", cancel: "إلغاء", rating: "التقييم", text: "نص المراجعة",
     saved: "تم حفظ التعديل. ستظهر المراجعة بعد المراجعة من فريقنا. التعديل لا يضيف نقاطاً.",
     disabled: "المراجعات غير متاحة حالياً.", failed: "تعذّر حفظ التعديل.",
-    states: { pending: "قيد المراجعة", approved: "منشورة", rejected: "مرفوضة", hidden: "مخفية" },
+    states: { pending: "قيد المراجعة", published: "منشورة", approved: "منشورة", rejected: "غير منشورة", hidden: "غير منشورة" },
     product: "منتج"
   } : {
     title: "MY REVIEWS", empty: "No reviews yet.", loading: "Loading…",
@@ -18,7 +18,7 @@
     save: "SAVE CHANGES", cancel: "CANCEL", rating: "Rating", text: "Your review",
     saved: "Review updated. It will appear after moderation. Editing does not add points.",
     disabled: "Reviews are not available yet.", failed: "Unable to save your changes.",
-    states: { pending: "Pending moderation", approved: "Published", rejected: "Rejected", hidden: "Hidden" },
+    states: { pending: "Pending moderation", published: "Published", approved: "Published", rejected: "Not published", hidden: "Not published" },
     product: "Product"
   };
   var BTN = "border:1px solid currentColor;background:transparent;color:inherit;padding:8px 16px;cursor:pointer;font-size:10px;letter-spacing:1px";
