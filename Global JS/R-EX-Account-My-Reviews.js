@@ -1,4 +1,4 @@
-/* R-EX Rewards V2 | Account "My reviews" panel with edit (EN/AR).
+/* R-EX Rewards V2 | Account "My reviews" panel with edit + notifications with read state (EN/AR). v1.1.0
    Uses rex_v2_my_reviews() and rex_v2_edit_my_review(); editing never adds points.
    All user text is rendered with textContent. */
 (function () {
@@ -113,12 +113,77 @@
     load();
   }
 
+  /* Notifications with read state: replaces the original panel's list (kept hidden, not removed). */
+  var N = AR ? {
+    title: "الإشعارات", empty: "لا توجد إشعارات بعد.", loading: "جارٍ التحميل…",
+    error: "تعذّر تحميل الإشعارات.", retry: "إعادة المحاولة", fresh: "جديد", newCount: function (n) { return n + " جديد"; }
+  } : {
+    title: "NOTIFICATIONS", empty: "No notifications yet.", loading: "Loading…",
+    error: "Unable to load notifications.", retry: "RETRY", fresh: "NEW", newCount: function (n) { return n + " NEW"; }
+  };
+  function mountNotifications(details) {
+    if (details.dataset.rexNotifReadState) return;
+    var sb = client(); if (!sb || !sb.rpc) return;
+    details.dataset.rexNotifReadState = "1";
+    var old = details.querySelector(".rexV2NotificationPanel");
+    var block = el("section", null, "margin:12px 0;padding:14px 0;border-top:1px solid rgba(128,128,128,.3)");
+    block.className = "rexV2NotificationPanelV2";
+    var heading = el("h4", N.title); heading.className = "rex-rewards-level-name";
+    var badge = el("span", null, "margin-inline-start:8px;padding:2px 7px;background:#111;color:#fff;font-size:9px;letter-spacing:1px");
+    badge.hidden = true; heading.append(badge);
+    var list = el("div", null, "margin-top:6px;font-size:13px"); list.setAttribute("role", "status");
+    var retry = el("button", N.retry, BTN); retry.type = "button"; retry.hidden = true;
+    block.append(heading, list, retry);
+    if (old) { old.style.display = "none"; old.after(block); } else details.append(block);
+    var unread = [];
+    var fmt = new Intl.DateTimeFormat(AR ? "ar-AE" : "en-GB", { dateStyle: "medium", timeZone: "Asia/Dubai", numberingSystem: "latn" });
+
+    async function markRead() {
+      if (!unread.length || details.hidden) return;
+      var ids = unread.slice(); unread = [];
+      try {
+        var res = await sb.rpc("rex_v2_mark_my_notifications_read", { p_ids: ids });
+        if (res.error) throw res.error;
+        badge.hidden = true;
+      } catch (e) { unread = ids.concat(unread); console.warn("[R-EX] Mark notifications read:", e); }
+    }
+    async function load() {
+      retry.hidden = true; list.textContent = N.loading;
+      try {
+        var res = await sb.rpc("rex_v2_my_notifications", { p_language: AR ? "ar" : "en" });
+        if (res.error) throw res.error;
+        var rows = res.data || [];
+        list.replaceChildren();
+        if (!rows.length) { list.textContent = N.empty; return; }
+        unread = rows.filter(function (r) { return !r.read_at; }).map(function (r) { return r.id; });
+        badge.textContent = N.newCount(unread.length); badge.hidden = !unread.length;
+        rows.forEach(function (item) {
+          var row = el("article", null, "padding:12px 0;border-bottom:1px solid rgba(128,128,128,.2)");
+          var title = el("strong", item.subject);
+          if (!item.read_at) {
+            var tag = el("span", N.fresh, "margin-inline-start:8px;font-size:9px;letter-spacing:1px;border:1px solid currentColor;padding:1px 5px");
+            title.append(tag);
+          }
+          var body = el("p", item.body, "margin:4px 0");
+          var date = el("small", fmt.format(new Date(item.created_at)));
+          row.append(title, body, date); list.append(row);
+        });
+        markRead();
+      } catch (e) { console.warn("[R-EX] Notifications:", e); list.textContent = N.error; retry.hidden = false; }
+    }
+    retry.addEventListener("click", load);
+    new MutationObserver(function () { if (!details.hidden) markRead(); }).observe(details, { attributes: true, attributeFilter: ["hidden"] });
+    load();
+  }
+
+  function mountAll(details) { mount(details); mountNotifications(details); }
+
   function watch() {
     var found = document.getElementById("rexRewardsDetails");
-    if (found) { mount(found); return; }
+    if (found) { mountAll(found); return; }
     var obs = new MutationObserver(function () {
       var d = document.getElementById("rexRewardsDetails");
-      if (d) { obs.disconnect(); mount(d); }
+      if (d) { obs.disconnect(); mountAll(d); }
     });
     obs.observe(document.documentElement, { childList: true, subtree: true });
     setTimeout(function () { obs.disconnect(); }, 30000);
