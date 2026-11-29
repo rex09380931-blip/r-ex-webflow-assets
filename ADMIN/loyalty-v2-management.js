@@ -19,7 +19,11 @@
     root.append(el("h2","LOYALTY MANAGEMENT"));
     const style=el("style");style.textContent=`
       #rexLoyaltyV2Management [hidden]{display:none!important}
-      #rexLoyaltyV2Management .rex-loyalty-tabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin:18px 0}
+      #rexLoyaltyV2Management .rex-loyalty-tabs{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px;margin:18px 0}
+      #rexLoyaltyV2Management .rex-return-items{display:grid;gap:8px;margin:6px 0}
+      #rexLoyaltyV2Management .rex-return-item{display:grid;grid-template-columns:1fr 110px;gap:10px;align-items:center;font-size:12px}
+      #rexLoyaltyV2Management .rex-return-actions{display:flex;flex-wrap:wrap;gap:6px}
+      #rexLoyaltyV2Management .rex-return-note{font-size:11px;color:#6b645b;margin:4px 0 0}
       #rexLoyaltyV2Management .rex-loyalty-tab{padding:17px 12px;background:#fffdf9;border:1px solid #d5cec4;text-align:left;color:#262621;cursor:pointer;font:600 13px Arial,sans-serif}
       #rexLoyaltyV2Management .rex-loyalty-tab[aria-pressed=true]{background:#242621;color:#fff;border-color:#242621}
       #rexLoyaltyV2Management .rex-loyalty-tab small{display:block;font-weight:400;font-size:11px;margin-top:7px;opacity:.8}
@@ -89,10 +93,149 @@
       });
       root.append(section);
     }
+    mountReturns(root, nav, tabs, panes, selectTab, format, page);
     panel.append(root);
     window.addEventListener("rex:admin-ready",()=>{if(page.dataset.rexAdminAuthorized!=="true") root.remove();});
     rexSupabase.auth.onAuthStateChange((event)=>{if(event==="SIGNED_OUT")root.remove();});
   }
+  /* ---- Returns: register -> verify refund with Ziina (server-side) -> settle rewards ----
+     All writes go through admin-checked RPCs / Edge Functions. No refund is ever created here:
+     verification only reads an existing Ziina refund. Text is always set with textContent. */
+  function mountReturns(root, nav, tabs, panes, selectTab, format, page){
+    const index=panes.length;
+    const section=el("section",undefined,"rex-loyalty-pane");section.style.margin="16px 0";section.hidden=true;
+    const tab=el("button","Returns","rex-loyalty-tab");tab.type="button";tab.append(el("small","Verify refunds & settle rewards"));
+    tab.setAttribute("aria-pressed","false");tab.onclick=()=>selectTab(index);nav.append(tab);tabs.push(tab);panes.push(section);
+
+    const header=el("div");header.style.cssText="display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap";
+    header.append(el("h3","Returns"));
+    const controls=el("div",undefined,"rex-return-actions");
+    const filter=el("select");filter.setAttribute("aria-label","Filter returns by status");
+    for(const [value,label] of [["","All statuses"],["pending","Pending"],["needs_review","Needs review"],["applied","Applied"]]){const o=el("option",label);o.value=value;filter.append(o);}
+    const load=el("button","LOAD / REFRESH","admin-loyalty-open");load.type="button";
+    const register=el("button","REGISTER RETURN","admin-loyalty-open");register.type="button";
+    controls.append(filter,load,register);header.append(controls);section.append(header);
+    section.append(el("p","Rewards are only reversed after the Ziina refund is verified. Register the returned quantities, verify the refund reference, then settle.","rex-return-note"));
+    const status=el("p","Select Load / Refresh.");status.setAttribute("role","status");section.append(status);
+    const formSlot=el("div");section.append(formSlot);
+    const wrap=el("div");wrap.style.overflowX="auto";section.append(wrap);
+    const table=el("table");table.style.cssText="width:100%;text-align:left;border-collapse:collapse";table.hidden=true;
+    const head=el("thead");const hr=el("tr");
+    for(const label of ["Order","Status","Returned","Reward change","Refund","Result","Created","Action"])hr.append(el("th",label));
+    head.append(hr);table.append(head);const body=el("tbody");table.append(body);wrap.append(table);
+
+    const errorText=(e,fallback)=>{const m=String(e?.message||e?.context?.error||"");return m&&m.length<160?m:fallback;};
+    const td=(text,title)=>{const c=el("td",text);c.style.cssText="padding:10px 6px;border-bottom:1px solid rgba(128,128,128,.25);overflow-wrap:anywhere";if(title)c.title=title;return c;};
+    const qtySummary=q=>q&&typeof q==="object"?Object.values(q).reduce((s,n)=>s+Number(n||0),0)+" unit(s)":"—";
+    function rewardSummary(d){
+      if(!d)return "—";
+      const pts=Number(d.base_points||0)+Number(d.birthday_points||0)+Number(d.review_points||0);
+      const parts=[];if(pts)parts.push("−"+pts+" pts");if(Number(d.cashback_earned))parts.push("−AED "+Number(d.cashback_earned).toFixed(2)+" cashback");if(Number(d.cashback_used))parts.push("+AED "+Number(d.cashback_used).toFixed(2)+" restore");
+      return parts.join(" · ")||"No reward change";
+    }
+    function resultSummary(s){
+      if(!s)return "—";
+      if(s.status==="applied"){const bits=["Applied"];if(s.tier_before!==s.tier_after)bits.push("tier "+s.tier_before+" → "+s.tier_after);if(Number(s.cashback_spent_written_off))bits.push("written off AED "+Number(s.cashback_spent_written_off).toFixed(2));if(Number(s.cashback_restore_forfeited_expired))bits.push("expired restore AED "+Number(s.cashback_restore_forfeited_expired).toFixed(2));if(s.upgrade_gift_review_required)bits.push("check upgrade gift");return bits.join(" · ");}
+      if(s.reason)return "Needs review: "+String(s.reason).replace(/_/g," ");
+      return s.note?"Note: "+s.note:"—";
+    }
+
+    async function refresh(){
+      load.disabled=true;body.replaceChildren();table.hidden=true;status.textContent="Loading...";
+      try{
+        const {data,error}=await rexSupabase.rpc("rex_v2_admin_returns",{p_status:filter.value||null});
+        if(error)throw error;
+        if(page.dataset.rexAdminAuthorized!=="true")return;
+        const rows=Array.isArray(data)?data:[];
+        for(const r of rows){
+          const row=el("tr");
+          row.append(td(r.order_number||format("order_id",r.order_id),r.order_id));
+          const st=td(format("status",r.status));st.className="rex-status";row.append(st);
+          row.append(td(qtySummary(r.returned_quantities)));
+          row.append(td(rewardSummary(r.reward_delta)));
+          row.append(td(r.verified_refund?("Verified AED "+Number(r.verified_refund.amount).toFixed(2)):"Not verified",r.verified_refund?.reference||""));
+          row.append(td(resultSummary(r.settlement)));
+          row.append(td(format("created_at",r.created_at)));
+          const actions=el("td");actions.className="rex-return-actions";
+          if(r.status!=="applied"&&!r.verified_refund){const b=el("button","VERIFY REFUND","admin-loyalty-open");b.type="button";b.disabled=!r.payment_id;b.title=r.payment_id?"":"No paid Ziina payment found for this order";b.onclick=()=>verifyForm(r);actions.append(b);}
+          if(r.status!=="applied"&&r.verified_refund){
+            const b=el("button","SETTLE","admin-loyalty-open");b.type="button";b.onclick=()=>settle(r,false,b);actions.append(b);
+            if(r.settlement?.reason==="earned_cashback_already_spent"){const w=el("button","SETTLE + WRITE OFF","admin-loyalty-open");w.type="button";w.onclick=()=>settle(r,true,w);actions.append(w);}
+          }
+          if(!actions.childNodes.length)actions.append(el("span","—"));
+          row.append(actions);body.append(row);
+        }
+        table.hidden=!rows.length;status.textContent=rows.length?rows.length+" return(s) (latest 200).":"No returns.";
+      }catch(e){status.textContent="Unable to load returns: "+errorText(e,"check administrator access.");}
+      finally{load.disabled=false;}
+    }
+
+    function verifyForm(r){
+      formSlot.replaceChildren();
+      const form=el("form");form.style.cssText="display:grid;gap:10px;margin:12px 0;max-width:520px";
+      form.append(el("p","Order "+(r.order_number||r.order_id)+": paste the Ziina refund ID. The server reads the refund from Ziina and checks the payment, amount and currency before recording it. No money is moved.","rex-return-note"));
+      const l=el("label","Ziina refund ID");const input=el("input");input.required=true;input.maxLength=200;input.pattern="[A-Za-z0-9_-]{1,200}";input.autocomplete="off";l.append(input);form.append(l);
+      const ok=el("button","VERIFY WITH ZIINA","admin-loyalty-open");ok.type="submit";const cancel=el("button","CANCEL","admin-loyalty-open");cancel.type="button";cancel.onclick=()=>form.remove();form.append(ok,cancel);
+      form.onsubmit=async e=>{
+        e.preventDefault();const ref=input.value.trim();if(!/^[A-Za-z0-9_-]{1,200}$/.test(ref))return;ok.disabled=true;status.textContent="Verifying with Ziina...";
+        try{const {data,error}=await rexSupabase.functions.invoke("rex-loyalty-verify-refund",{body:{event_id:r.id,payment_id:r.payment_id,refund_reference:ref}});
+          if(error||!data?.verified)throw error||new Error("Refund not verified");form.remove();await refresh();status.textContent="Refund verified. You can now settle this return.";}
+        catch(err){status.textContent="Refund not verified: the refund must be completed in Ziina and match this order's payment and amount.";ok.disabled=false;}
+      };
+      formSlot.append(form);input.focus();
+    }
+
+    async function settle(r,writeOff,button){
+      let note=null;
+      if(writeOff){note=window.prompt("Part of the earned cashback was already spent by the customer. Settling writes it off (no debt is created). Enter a note for the audit log:");if(!note||!note.trim())return;note=note.trim().slice(0,500);}
+      else if(!window.confirm("Reverse the rewards for this verified return? This cannot be undone from the admin."))return;
+      button.disabled=true;status.textContent="Settling...";
+      try{const {data,error}=await rexSupabase.rpc("rex_v2_admin_settle_return",{p_event:r.id,p_allow_cashback_shortfall:writeOff,p_note:note});
+        if(error)throw error;await refresh();status.textContent=data?.status==="applied"?"Return settled.":"Not settled: "+String(data?.reason||"needs review").replace(/_/g," ")+".";}
+      catch(e){status.textContent="Settlement failed: "+errorText(e,"refresh and try again.");button.disabled=false;}
+    }
+
+    register.onclick=()=>{
+      formSlot.replaceChildren();
+      const form=el("form");form.style.cssText="display:grid;gap:10px;margin:12px 0;max-width:560px";
+      const ol=el("label","Order ID");const orderInput=el("input");orderInput.required=true;orderInput.placeholder="Order UUID from the Orders tab";orderInput.autocomplete="off";ol.append(orderInput);
+      const loadItems=el("button","LOAD ITEMS","admin-loyalty-open");loadItems.type="button";
+      const items=el("div",undefined,"rex-return-items");
+      const nl=el("label","Note (optional)");const noteInput=el("input");noteInput.maxLength=500;nl.append(noteInput);
+      const save=el("button","REGISTER","admin-loyalty-open");save.type="submit";save.disabled=true;
+      const cancel=el("button","CANCEL","admin-loyalty-open");cancel.type="button";cancel.onclick=()=>form.remove();
+      form.append(ol,loadItems,items,nl,save,cancel);formSlot.append(form);orderInput.focus();
+      const qtyInputs=new Map();
+      loadItems.onclick=async()=>{
+        const id=orderInput.value.trim();items.replaceChildren();qtyInputs.clear();save.disabled=true;
+        if(!/^[0-9a-f-]{36}$/i.test(id)){items.append(el("p","Enter a valid order ID.","rex-return-note"));return;}
+        loadItems.disabled=true;
+        try{const {data,error}=await rexSupabase.from("order_items").select("product_id,product_name,size,color_name,quantity").eq("order_id",id);
+          if(error)throw error;
+          const byProduct=new Map();
+          for(const it of data||[]){if(!it.product_id)continue;const cur=byProduct.get(it.product_id)||{name:it.product_name||"Item",qty:0};cur.qty+=Number(it.quantity||0);byProduct.set(it.product_id,cur);}
+          if(!byProduct.size){items.append(el("p","No returnable products found for this order.","rex-return-note"));return;}
+          for(const [pid,info] of byProduct){const row=el("label",undefined,"rex-return-item");row.append(el("span",info.name+" (bought "+info.qty+")"));const q=el("input");q.type="number";q.min="0";q.max=String(info.qty);q.step="1";q.value="0";q.setAttribute("aria-label","Units returned: "+info.name);row.append(q);items.append(row);qtyInputs.set(pid,{input:q,max:info.qty});}
+          save.disabled=false;
+        }catch(e){items.append(el("p","Could not load order items: "+errorText(e,"check the order ID."),"rex-return-note"));}
+        finally{loadItems.disabled=false;}
+      };
+      form.onsubmit=async e=>{
+        e.preventDefault();const quantities={};
+        for(const [pid,{input,max}] of qtyInputs){const n=Number(input.value);if(!Number.isInteger(n)||n<0||n>max){status.textContent="Check the returned quantities.";return;}if(n>0)quantities[pid]=n;}
+        if(!Object.keys(quantities).length){status.textContent="Enter at least one returned unit.";return;}
+        if(!window.confirm("Register this return? Rewards will only change after the refund is verified and settled."))return;
+        save.disabled=true;status.textContent="Registering...";
+        try{const {data,error}=await rexSupabase.rpc("rex_v2_admin_register_return",{p_order:orderInput.value.trim(),p_quantities:quantities,p_note:noteInput.value.trim()||null});
+          if(error)throw error;form.remove();filter.value="";await refresh();status.textContent=data?.duplicate?"This return was already registered.":"Return registered. Next: verify the Ziina refund.";}
+        catch(err){status.textContent="Registration failed: "+errorText(err,"check the order and quantities.");save.disabled=false;}
+      };
+    };
+
+    load.onclick=refresh;filter.onchange=refresh;
+    root.append(section);
+  }
+
   window.addEventListener("rex:admin-ready",mount);
   window.addEventListener("rex:admin-view-changed",mount);
   if(document.readyState==="loading") document.addEventListener("DOMContentLoaded",mount); else mount();
