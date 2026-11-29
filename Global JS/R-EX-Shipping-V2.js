@@ -1,4 +1,4 @@
-/* R-EX Rewards V2 | Cart + Checkout shipping display (EN/AR). v1.0.0
+/* R-EX Rewards V2 | Cart + Checkout shipping display (EN/AR). v1.0.1
    Mirrors the server rule in rex_v2_create_pending_order_staged:
    Platinum (elite) ships free; otherwise free when the product value after discounts
    (before cashback) is AED 200 or more, else AED 20. The server remains the source of truth.
@@ -39,41 +39,48 @@
       return Math.abs(num(strong ? strong.textContent : ""));
     }
 
-    function apply() {
-      if (busy) return;
-      var shown = totalEl.textContent;
-      if (shown === lastWritten) return;
+    var pageBase = null; // last total written by the page itself (without shipping)
+
+    function render() {
+      if (pageBase === null) return;
       busy = true;
       try {
-        var pageTotal = num(shown);                  // page total currently excludes shipping
         var subtotal = num(subEl.textContent);
-        var discounted = kind === "cart" ? pageTotal : Math.max(0, subtotal - promoDiscount());
+        var discounted = kind === "cart" ? pageBase : Math.max(0, subtotal - promoDiscount());
         var shipping = (subtotal <= 0 || tier === "elite" || discounted >= THRESHOLD) ? 0 : FEE;
-        var out = money(pageTotal + shipping);
+        var out = money(pageBase + shipping);
         lastWritten = out;
-        totalEl.textContent = out;
+        if (totalEl.textContent !== out) totalEl.textContent = out;
 
         var row = root.querySelector("[data-rex-shipping-promotion]");
         if (row) {
           var oldPrice = row.querySelector(".rex-shipping-old-price");
           var price = row.querySelector(".rex-shipping-free-price");
-          if (oldPrice) oldPrice.hidden = shipping > 0;
-          if (price) price.textContent = shipping > 0 ? money(shipping) : FREE;
+          if (oldPrice && oldPrice.hidden !== (shipping > 0)) oldPrice.hidden = shipping > 0;
+          var label = shipping > 0 ? money(shipping) : FREE;
+          if (price && price.textContent.trim() !== label) price.textContent = label;
         }
         var walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
         var node;
         while ((node = walker.nextNode())) {
-          if (/complimentary|مجاني|مجانا/i.test(node.nodeValue) && /shipping|delivery|الشحن|التوصيل/i.test(node.nodeValue) && node.nodeValue.length > 40) {
+          if (node.nodeValue !== NOTE && /complimentary|مجاني|مجانا/i.test(node.nodeValue) && /shipping|delivery|الشحن|التوصيل/i.test(node.nodeValue) && node.nodeValue.length > 40) {
             node.nodeValue = NOTE;
           }
         }
       } finally { busy = false; }
     }
 
+    function apply() {
+      if (busy) return;
+      var shown = totalEl.textContent;
+      if (shown !== lastWritten) pageBase = num(shown); // the page re-rendered its own total
+      render();
+    }
+
     new MutationObserver(function () { apply(); })
       .observe(root, { childList: true, subtree: true, characterData: true });
     apply();
-    window.__rexShippingV2Refresh = function () { lastWritten = null; apply(); };
+    window.__rexShippingV2Refresh = function () { render(); };
     return true;
   }
 
