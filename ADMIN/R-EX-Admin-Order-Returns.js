@@ -1,4 +1,4 @@
-/* R-EX Admin | Returns & Refund inside each order (Orders tab). v1.0.0
+/* R-EX Admin | Returns & Refund inside each order (Orders tab). v1.0.1
    Flow: 1) refund the customer by hand in Ziina  2) REGISTER RETURN here
          3) VERIFY WITH ZIINA, or CONFIRM MANUALLY if Ziina cannot see the refund  4) SETTLE.
    Also shows the real shipping charged on each order (orders.shipping_amount).
@@ -67,7 +67,7 @@
     var p = card.querySelector(".admin-order-shipping-price"); if (!p || !o) return;
     var amt = Number(o.shipping_amount || 0);
     var oldP = p.querySelector(".rex-shipping-old-price"), freeP = p.querySelector(".rex-shipping-free-price");
-    if (amt > 0) { if (oldP) oldP.hidden = true; if (freeP && freeP.textContent.trim() !== money(amt)) freeP.textContent = money(amt); }
+    if (amt > 0) { if (oldP) oldP.style.display = "none"; if (freeP && freeP.textContent.trim() !== money(amt)) freeP.textContent = money(amt); }
   }
 
   function deltaText(d) {
