@@ -408,7 +408,7 @@ String(imageFieldCount);row.innerHTML = `
 type="url"
 class="admin-image-url"
 placeholder="https://..."
-value="${values.imageUrl || ""}"
+value="${escapeHtml(values.imageUrl || "")}"
 required
 >
 </label>
@@ -418,7 +418,7 @@ required
 type="text"
 class="admin-image-color"
 placeholder="Black"
-value="${values.colorName || ""}"
+value="${escapeHtml(values.colorName || "")}"
 >
 </label>
 <label>
@@ -511,7 +511,7 @@ String(variantFieldCount);row.innerHTML = `
 type="text"
 class="admin-variant-size"
 placeholder="S"
-value="${values.size || ""}"
+value="${escapeHtml(values.size || "")}"
 required
 >
 </label>
@@ -521,7 +521,7 @@ required
 type="text"
 class="admin-variant-color"
 placeholder="Black"
-value="${values.colorName || "Black"}"
+value="${escapeHtml(values.colorName || "Black")}"
 required
 >
 </label>
@@ -531,7 +531,7 @@ required
 type="text"
 class="admin-variant-color-hex"
 placeholder="#000000"
-value="${values.colorHex || "#000000"}"
+value="${escapeHtml(values.colorHex || "#000000")}"
 >
 </label>
 <label>
@@ -1405,7 +1405,7 @@ function initAdminOrders() {
 
         <div class="admin-order-field">
           <span>PAYMENT</span>
-          <strong class="admin-order-status ${paymentStatus}">
+          <strong class="admin-order-status ${escapeHtml(paymentStatus)}">
             ${escapeHtml(paymentStatus)}
           </strong>
         </div>
