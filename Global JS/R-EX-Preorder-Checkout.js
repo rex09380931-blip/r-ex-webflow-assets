@@ -1,4 +1,4 @@
-/* R-EX Pre-Order | Delivery details before secure checkout + refined customer copy (EN/AR). v1.1.0
+/* R-EX Pre-Order | Delivery details before secure checkout + refined customer copy (EN/AR). v1.2.0
    Adds a delivery form (phone, emirate, city, address) above the invitation's
    "Continue to secure checkout" button, blocks the click until the form is valid,
    and attaches the details to the existing prepare-checkout request.
@@ -138,28 +138,29 @@
   // v1.1.0: refined, shorter customer-facing copy. Technical notes are hidden; nothing changes server-side.
   var COPY = [
     // reservation submitted
-    [/^افتح إيميلك لتأكيد الحجز بالسعر المعروض\./, "تم استلام حجزك. أكّده من الرابط الذي أرسلناه إلى بريدك."],
-    [/^Check your email to verify your priced reservation\./, "Reservation received. Confirm it from the link we sent to your email."],
-    [/^افتح إيميلك لتأكيد تسجيل اهتمامك المجاني\./, "تم تسجيل اهتمامك. أكّده من الرابط الذي أرسلناه إلى بريدك."],
-    [/^Check your email for a verification link\./, "Interest received. Confirm it from the link we sent to your email."],
+    [/^افتح إيميلك لتأكيد الحجز بالسعر المعروض\./, "تم استلام حجزك. أكّده من الرابط المرسل إلى بريدك — تُثبَّت القطعة عند إتمام الدفع فقط."],
+    [/^Check your email to verify your priced reservation\./, "Reservation received. Confirm it from the link in your email — your piece is secured only once payment is completed."],
+    [/^افتح إيميلك لتأكيد تسجيل اهتمامك المجاني\./, "تم تسجيل اهتمامك. أكّده من الرابط المرسل إلى بريدك — الحجز لا يضمن القطعة."],
+    [/^Check your email for a verification link\./, "Interest received. Confirm it from the link in your email — registering does not guarantee the piece."],
     // email verified
-    [/^تم تأكيد بريدك وحجز اهتمامك المجاني\. رقم الحجز: (.+)$/, function (m) { return "تم تأكيد حجزك · رقم الحجز " + m[1] + ". سنرسل لك دعوة خاصة عند فتح الطلب."; }],
-    [/^Email verified! Your free reservation is confirmed\. Reference: (.+)$/, function (m) { return "Your reservation is confirmed · Ref. " + m[1] + ". We will send your private invitation when ordering opens."; }],
+    [/^تم تأكيد بريدك وحجز اهتمامك المجاني\. رقم الحجز: (.+)$/, function (m) { return "تم تأكيد حجزك · رقم الحجز " + m[1] + ". ستصلك دعوة خاصة عند فتح الطلب، وتُثبَّت القطعة عند إتمام الدفع."; }],
+    [/^Email verified! Your free reservation is confirmed\. Reference: (.+)$/, function (m) { return "Your reservation is confirmed · Ref. " + m[1] + ". Your private invitation follows when ordering opens; the piece is secured once payment is completed."; }],
     // product card notes
-    [/^السعر معروض\. الحجز اليوم بدون دفع/, "احجز الآن بدون دفع، وسنرسل لك دعوة خاصة لإتمام الطلب."],
-    [/^Price displayed\. Reservation is free today/, "Reserve now with no payment. Your private invitation to complete the order follows."],
-    [/^لا يوجد سعر أو دفع بهذه المرحلة\./, "سجّل اهتمامك مجاناً لتكون أول من يعلم عند الإطلاق."],
-    [/^No price or payment at this stage\./, "Register your interest for free and be the first to know at launch."],
+    [/^السعر معروض\. الحجز اليوم بدون دفع/, "احجز الآن بدون دفع. تُثبَّت القطعة عند إتمام الدفع عبر دعوتك الخاصة."],
+    [/^Price displayed\. Reservation is free today/, "Reserve now with no payment. Your piece is secured when you complete payment through your private invitation."],
+    [/^لا يوجد سعر أو دفع بهذه المرحلة\./, "سجّل اهتمامك مجاناً لتكون أول من يعلم. التسجيل لا يضمن القطعة."],
+    [/^No price or payment at this stage\./, "Register your interest for free and be the first to know. Registering does not guarantee the piece."],
     // empty catalogue (was an internal admin sentence)
     [/^لم يتم اختيار أي منتجات PRE-ORDER/, "لا توجد قطع متاحة للحجز حالياً. الإصدار القادم قريباً."],
     [/^No PRE-ORDER products have been selected/, "No pieces are open for reservation right now. The next drop is coming soon."],
     // hero badge
-    [/^مجاني · بدون دفع · لا يضمن التوفر$/, "مجاني · بدون دفع"],
+    [/^مجاني · بدون دفع · لا يضمن التوفر$/, "مجاني · بدون دفع · تُثبَّت القطعة عند الدفع"],
+    [/^FREE · NO PAYMENT · AVAILABILITY NOT GUARANTEED$/, "FREE · NO PAYMENT · SECURED AT CHECKOUT"],
     // invitation page
     [/^هذه دعوة مخصصة لصاحب الحجز فقط\./, "دعوة خاصة باسمك. سجّل دخولك بنفس البريد لإكمال الطلب."],
     [/^This invitation belongs to one verified reservation\./, "A private invitation in your name. Sign in with the same email to complete your order."],
-    [/^تم التحقق من الدعوة\. لا يزال الدفع مغلقاً/, "دعوتك جاهزة. أكمل بيانات التوصيل وانتقل إلى الدفع الآمن."],
-    [/^Invitation verified\. Payment remains disabled/, "Your invitation is ready. Add your delivery details and continue to secure payment."],
+    [/^تم التحقق من الدعوة\. لا يزال الدفع مغلقاً/, "دعوتك جاهزة. أكمل بيانات التوصيل — تُثبَّت القطعة لك عند إتمام الدفع."],
+    [/^Invitation verified\. Payment remains disabled/, "Your invitation is ready. Add your delivery details — the piece is secured for you once payment is completed."],
     [/^الدفع المسبق غير متاح حالياً$/, "الطلب غير متاح حالياً."],
     [/^Pre-order payment is not available yet$/, "Ordering is not open yet."],
     // hidden technical lines
