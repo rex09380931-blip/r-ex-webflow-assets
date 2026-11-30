@@ -1,4 +1,4 @@
-/* R-EX Pre-Order | Delivery details before secure checkout (EN/AR). v1.0.0
+/* R-EX Pre-Order | Delivery details before secure checkout + refined customer copy (EN/AR). v1.1.0
    Adds a delivery form (phone, emirate, city, address) above the invitation's
    "Continue to secure checkout" button, blocks the click until the form is valid,
    and attaches the details to the existing prepare-checkout request.
@@ -134,7 +134,70 @@
     return nativeFetch(resource, init);
   };
 
-  var observer = new MutationObserver(scan);
-  function start() { scan(); observer.observe(document.body, { childList: true, subtree: true }); }
+
+  // v1.1.0: refined, shorter customer-facing copy. Technical notes are hidden; nothing changes server-side.
+  var COPY = [
+    // reservation submitted
+    [/^افتح إيميلك لتأكيد الحجز بالسعر المعروض\./, "تم استلام حجزك. أكّده من الرابط الذي أرسلناه إلى بريدك."],
+    [/^Check your email to verify your priced reservation\./, "Reservation received. Confirm it from the link we sent to your email."],
+    [/^افتح إيميلك لتأكيد تسجيل اهتمامك المجاني\./, "تم تسجيل اهتمامك. أكّده من الرابط الذي أرسلناه إلى بريدك."],
+    [/^Check your email for a verification link\./, "Interest received. Confirm it from the link we sent to your email."],
+    // email verified
+    [/^تم تأكيد بريدك وحجز اهتمامك المجاني\. رقم الحجز: (.+)$/, function (m) { return "تم تأكيد حجزك · رقم الحجز " + m[1] + ". سنرسل لك دعوة خاصة عند فتح الطلب."; }],
+    [/^Email verified! Your free reservation is confirmed\. Reference: (.+)$/, function (m) { return "Your reservation is confirmed · Ref. " + m[1] + ". We will send your private invitation when ordering opens."; }],
+    // product card notes
+    [/^السعر معروض\. الحجز اليوم بدون دفع/, "احجز الآن بدون دفع، وسنرسل لك دعوة خاصة لإتمام الطلب."],
+    [/^Price displayed\. Reservation is free today/, "Reserve now with no payment. Your private invitation to complete the order follows."],
+    [/^لا يوجد سعر أو دفع بهذه المرحلة\./, "سجّل اهتمامك مجاناً لتكون أول من يعلم عند الإطلاق."],
+    [/^No price or payment at this stage\./, "Register your interest for free and be the first to know at launch."],
+    // empty catalogue (was an internal admin sentence)
+    [/^لم يتم اختيار أي منتجات PRE-ORDER/, "لا توجد قطع متاحة للحجز حالياً. الإصدار القادم قريباً."],
+    [/^No PRE-ORDER products have been selected/, "No pieces are open for reservation right now. The next drop is coming soon."],
+    // hero badge
+    [/^مجاني · بدون دفع · لا يضمن التوفر$/, "مجاني · بدون دفع"],
+    // invitation page
+    [/^هذه دعوة مخصصة لصاحب الحجز فقط\./, "دعوة خاصة باسمك. سجّل دخولك بنفس البريد لإكمال الطلب."],
+    [/^This invitation belongs to one verified reservation\./, "A private invitation in your name. Sign in with the same email to complete your order."],
+    [/^تم التحقق من الدعوة\. لا يزال الدفع مغلقاً/, "دعوتك جاهزة. أكمل بيانات التوصيل وانتقل إلى الدفع الآمن."],
+    [/^Invitation verified\. Payment remains disabled/, "Your invitation is ready. Add your delivery details and continue to secure payment."],
+    [/^الدفع المسبق غير متاح حالياً$/, "الطلب غير متاح حالياً."],
+    [/^Pre-order payment is not available yet$/, "Ordering is not open yet."],
+    // hidden technical lines
+    [/^الكمية لا تُحجز بهذه المعاينة/, null],
+    [/^Viewing this invitation does not reserve stock/, null],
+    [/^العودة إلى الحجوزات$/, null],
+    [/^(Back to reservations|BACK TO RESERVATIONS)$/, null]
+  ];
+  var HIDE_ROWS = /^(صلاحية الدعوة|Invitation expires)\s*:/;
+  var copyBusy = false;
+  function polish() {
+    if (copyBusy) return; copyBusy = true;
+    try {
+      var root = document.getElementById("rexPreorderPage") || document.querySelector("main") || document.body;
+      var nodes = root.querySelectorAll("p,div,span,a,button,strong,small,h1,h2,h3");
+      for (var i = 0; i < nodes.length; i++) {
+        var el = nodes[i];
+        if (el.closest && el.closest("#rexPreorderDelivery")) continue;
+        if (el.children.length) {
+          if (el.tagName === "P" && el.children.length === 1 && el.firstElementChild.tagName === "STRONG" && HIDE_ROWS.test(el.textContent.trim())) el.style.display = "none";
+          continue;
+        }
+        var text = (el.textContent || "").trim();
+        if (!text || el.dataset.rexCopy === text) continue;
+        if (el.dataset.rexCopy) { el.style.display = ""; delete el.dataset.rexCopy; } // the page reused this element for new text
+        for (var k = 0; k < COPY.length; k++) {
+          var m = text.match(COPY[k][0]);
+          if (!m) continue;
+          var rep = COPY[k][1];
+          if (rep === null) { el.style.display = "none"; el.dataset.rexCopy = text; }
+          else { var out = typeof rep === "function" ? rep(m) : rep; el.textContent = out; el.dataset.rexCopy = out; }
+          break;
+        }
+      }
+    } finally { copyBusy = false; }
+  }
+
+  var observer = new MutationObserver(function () { scan(); polish(); });
+  function start() { scan(); polish(); observer.observe(document.body, { childList: true, subtree: true }); }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", start); else start();
 })();
