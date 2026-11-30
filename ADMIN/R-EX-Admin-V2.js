@@ -326,6 +326,7 @@ once: true
 "rex:admin-products-refresh",refreshProducts
 );}
 function initAdminAddProduct() {
+  function escapeHtml(value){return String(value ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;").replace(/'/g,"&#39;");}
 const adminPage = document.getElementById("adminPage");const form = document.getElementById("adminProductForm");if (!adminPage || !form) return;const skuInput =
 document.getElementById("adminProductSku");const nameInput =
 document.getElementById("adminProductName");const slugInput =
