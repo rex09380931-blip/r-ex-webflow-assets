@@ -1,4 +1,4 @@
-/* R-EX Gifts v1.0.1 — customer + admin gift experience.
+/* R-EX Gifts v1.0.2 — customer + admin gift experience.
    Approved for production 2026-12-10 (r-exllc.com + webflow.io staging).
    Depends on the global `rexSupabase` client already loaded by the site. */
 (() => {
@@ -169,43 +169,80 @@
   const BUCKET = "rex-gift-images";
   function adminCss() {
     const s = document.createElement("style"); s.textContent = `
-    #rexGiftStudio{margin-top:32px;padding:24px;border:1px solid #d5cec4;background:#fffdf9;color:#262621;font:13px/1.5 Arial,sans-serif}
-    #rexGiftStudio h2{margin:0 0 4px;font-size:20px;letter-spacing:.06em}
-    #rexGiftStudio .gs-sub{margin:0 0 18px;color:#6b665e;font-size:12px}
-    #rexGiftStudio .gs-bar label{display:flex;align-items:center;gap:6px;font-size:12px}
-    #rexGiftStudio .gs-bar{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:16px}
-    #rexGiftStudio button{padding:10px 14px;border:1px solid #242621;background:#242621;color:#fff;font:600 11px Arial;letter-spacing:.08em;cursor:pointer}
-    #rexGiftStudio button.gs-ghost{background:transparent;color:#242621}
-    #rexGiftStudio button.gs-danger{background:transparent;color:#8b2c22;border-color:#8b2c22}
-    #rexGiftStudio button:disabled{opacity:.5;cursor:wait}
-    #rexGiftStudio .gs-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:14px}
-    #rexGiftStudio .gs-card{border:1px solid #e0d8cc;background:#fff;display:flex;flex-direction:column}
-    #rexGiftStudio .gs-card.is-off{opacity:.62}
-    #rexGiftStudio .gs-img{aspect-ratio:1/1;background:#f1ede6 center/cover no-repeat;display:flex;align-items:center;justify-content:center;color:#9a948a;font-size:11px}
-    #rexGiftStudio .gs-body{padding:12px;display:grid;gap:4px}
-    #rexGiftStudio .gs-pill{display:inline-block;padding:2px 7px;margin-inline-end:5px;border:1px solid #cfc6b9;font-size:10px;text-transform:uppercase;letter-spacing:.06em}
-    #rexGiftStudio .gs-pill.test{border-color:#b7791f;color:#b7791f}
-    #rexGiftStudio .gs-pill.low{border-color:#8b2c22;color:#8b2c22}
-    #rexGiftStudio .gs-actions{display:flex;gap:8px;padding:0 12px 12px}
-    #rexGiftStudio form{display:grid;grid-template-columns:1fr 1fr;gap:12px;padding:18px;margin:0 0 18px;background:#f5f2ed;border:1px solid #d5cec4}
-    #rexGiftStudio form .full{grid-column:1/-1}
-    #rexGiftStudio label{display:grid;gap:5px;font-size:12px;font-weight:600}
-    #rexGiftStudio input:not([type=checkbox]):not([type=file]),#rexGiftStudio select,#rexGiftStudio textarea{width:100%;padding:9px;border:1px solid #c9c1b7;background:#fff;color:#222;box-sizing:border-box;font:13px Arial}
-    #rexGiftStudio textarea{min-height:64px;resize:vertical}
-    #rexGiftStudio label:has(>input[type=checkbox]){display:flex;align-items:center;gap:8px}
-    #rexGiftStudio .gs-tools{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
-    #rexGiftStudio .gs-preview{width:140px;height:140px;background:#efe8dc center/cover no-repeat;border:1px solid #ddd3c4}
-    #rexGiftStudio .gs-msg{min-height:18px;color:#8b2c22;font-size:12px}
-    #rexGiftStudio .gs-cost{margin-top:22px;border-top:1px solid #e0d8cc;padding-top:14px}
-    #rexGiftStudio table{width:100%;border-collapse:collapse;font-size:12px}
-    #rexGiftStudio td,#rexGiftStudio th{padding:8px;border-bottom:1px solid #eee5d9;text-align:left}
-    .rex-admin-gifts{font-family:Arial,sans-serif;margin-top:12px;padding:12px;border:1px dashed #b89a6e;background:#fbf7ef}
-    .rex-admin-gifts strong.t{display:block;margin-bottom:8px;font:700 11px Arial;letter-spacing:.12em;color:#8a7553}
-    .rex-admin-gift{display:grid;grid-template-columns:54px 1fr;gap:10px;align-items:center;padding:6px 0}
+    #rexGiftStudio{--gs-ink:var(--ac-ink,#1c1d19);--gs-panel:var(--ac-panel,#fffcf7);--gs-paper:var(--ac-paper,#f5f2ed);--gs-line:var(--ac-line,#d9d1c6);--gs-muted:var(--ac-muted,#766f66);--gs-gold:var(--ac-gold,#aa8b64);--gs-green:var(--ac-green,#32574a);--gs-red:var(--ac-red,#a64f43);
+      margin:0 0 36px;padding:clamp(18px,3vw,34px);border:1px solid var(--gs-line);background:var(--gs-panel);color:var(--gs-ink);font-family:var(--rex-sans,'DM Sans',Montserrat,Arial,sans-serif)}
+    #rexGiftStudio *{box-sizing:border-box}
+    #rexGiftStudio .gs-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;padding-bottom:22px;border-bottom:1px solid var(--gs-line)}
+    #rexGiftStudio .gs-eyebrow{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gs-gold)}
+    #rexGiftStudio h2{margin:0;font:400 clamp(28px,3vw,38px)/1.05 var(--rex-serif,'Cormorant Garamond',Georgia,serif);letter-spacing:0;text-transform:none}
+    #rexGiftStudio .gs-sub{margin:8px 0 0;max-width:620px;color:var(--gs-muted);font-size:13px;line-height:1.6}
+    #rexGiftStudio button{min-height:42px;padding:0 18px;border:1px solid var(--gs-ink);background:var(--gs-ink);color:#fff;font:600 11px/1 inherit;letter-spacing:.16em;text-transform:uppercase;cursor:pointer;transition:opacity .2s}
+    #rexGiftStudio button:hover{opacity:.85}
+    #rexGiftStudio button.gs-ghost{background:transparent;color:var(--gs-ink);border-color:var(--gs-line)}
+    #rexGiftStudio button.gs-link{min-height:auto;padding:0;border:0;background:none;color:var(--gs-ink);text-decoration:underline;text-underline-offset:4px;letter-spacing:.12em}
+    #rexGiftStudio button.gs-link.danger{color:var(--gs-red)}
+    #rexGiftStudio button:disabled{opacity:.45;cursor:wait}
+    #rexGiftStudio .gs-slots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:24px 0}
+    #rexGiftStudio .gs-slot{display:flex;flex-direction:column;border:1px solid var(--gs-line);background:#fff;min-width:0}
+    #rexGiftStudio .gs-slot.is-empty{background:var(--gs-paper);border-style:dashed}
+    #rexGiftStudio .gs-slot-img{aspect-ratio:4/3;background:#efe9df center/cover no-repeat;position:relative}
+    #rexGiftStudio .gs-slot-img span{position:absolute;inset:auto 10px 10px auto;padding:4px 8px;background:rgba(28,29,25,.82);color:#fff;font-size:10px;font-weight:600;letter-spacing:.12em;text-transform:uppercase}
+    #rexGiftStudio .gs-slot-img span.warn{background:var(--gs-red)}
+    #rexGiftStudio .gs-slot-body{padding:14px;display:grid;gap:5px;flex:1}
+    #rexGiftStudio .gs-type{font-size:10px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:var(--gs-gold)}
+    #rexGiftStudio .gs-name{font:500 19px/1.2 var(--rex-serif,'Cormorant Garamond',Georgia,serif);overflow-wrap:anywhere}
+    #rexGiftStudio .gs-ar{font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif;font-size:13px;color:var(--gs-muted)}
+    #rexGiftStudio .gs-meta{display:flex;flex-wrap:wrap;gap:6px 14px;margin-top:6px;font-size:12px;color:var(--gs-muted)}
+    #rexGiftStudio .gs-meta b{color:var(--gs-ink);font-weight:600}
+    #rexGiftStudio .gs-slot-actions{display:flex;gap:18px;padding:0 14px 14px}
+    #rexGiftStudio .gs-empty{display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:12px;padding:22px 16px;flex:1;color:var(--gs-muted);font-size:13px}
+    #rexGiftStudio .gs-tag{display:inline-block;margin-inline-start:6px;padding:2px 6px;border:1px solid currentColor;font-size:9px;letter-spacing:.14em;vertical-align:middle}
+    #rexGiftStudio .gs-tag.test{color:#a36a12}
+    #rexGiftStudio .gs-tag.off{color:var(--gs-muted)}
+    #rexGiftStudio .gs-tag.on{color:var(--gs-green)}
+    #rexGiftStudio .gs-list-h{display:flex;justify-content:space-between;align-items:center;gap:12px;margin:30px 0 8px}
+    #rexGiftStudio .gs-list-h h3,#rexGiftStudio .gs-cost h3{margin:0;font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase}
+    #rexGiftStudio .gs-list-h label{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--gs-muted)}
+    #rexGiftStudio .gs-row{display:grid;grid-template-columns:56px minmax(0,1.6fr) repeat(3,minmax(0,.7fr)) auto;gap:14px;align-items:center;padding:12px 0;border-top:1px solid var(--gs-line);font-size:13px}
+    #rexGiftStudio .gs-row.is-off{opacity:.6}
+    #rexGiftStudio .gs-thumb{width:56px;height:56px;background:#efe9df center/cover no-repeat;border:1px solid var(--gs-line)}
+    #rexGiftStudio .gs-row small{display:block;color:var(--gs-muted);font-size:11px}
+    #rexGiftStudio .gs-row .gs-acts{display:flex;gap:16px;justify-content:flex-end}
+    #rexGiftStudio .gs-msg{min-height:20px;margin:12px 0 0;font-size:13px;color:var(--gs-red)}
+    #rexGiftStudio .gs-msg.ok{color:var(--gs-green)}
+    #rexGiftStudio form{display:grid;grid-template-columns:220px minmax(0,1fr);gap:24px;margin:24px 0;padding:24px;background:var(--gs-paper);border:1px solid var(--gs-line)}
+    #rexGiftStudio .gs-form-title{grid-column:1/-1;display:flex;justify-content:space-between;align-items:center}
+    #rexGiftStudio .gs-form-title strong{font:500 24px/1.1 var(--rex-serif,'Cormorant Garamond',Georgia,serif)}
+    #rexGiftStudio .gs-media{display:grid;gap:10px;align-content:start}
+    #rexGiftStudio .gs-preview{aspect-ratio:1/1;background:#efe9df center/cover no-repeat;border:1px solid var(--gs-line);display:flex;align-items:center;justify-content:center;color:var(--gs-muted);font-size:11px;letter-spacing:.12em;text-transform:uppercase}
+    #rexGiftStudio .gs-file{position:relative;overflow:hidden;display:flex;align-items:center;justify-content:center;min-height:40px;border:1px solid var(--gs-ink);font-size:11px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;cursor:pointer;background:#fff}
+    #rexGiftStudio .gs-file input{position:absolute;inset:0;opacity:0;cursor:pointer}
+    #rexGiftStudio .gs-hint{font-size:11px;color:var(--gs-muted);line-height:1.5}
+    #rexGiftStudio .gs-fields{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px;align-content:start}
+    #rexGiftStudio .gs-fields .full{grid-column:1/-1}
+    #rexGiftStudio .gs-fields label{display:grid;gap:6px;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gs-muted)}
+    #rexGiftStudio .gs-fields label[dir=rtl]{letter-spacing:0;font-size:12px;font-family:'IBM Plex Sans Arabic',Tahoma,sans-serif}
+    #rexGiftStudio input:not([type=checkbox]):not([type=file]),#rexGiftStudio select,#rexGiftStudio textarea{width:100%;min-height:42px;padding:10px 12px;border:1px solid var(--gs-line);background:#fff;color:var(--gs-ink);font:400 14px/1.4 inherit;letter-spacing:0;text-transform:none;border-radius:0}
+    #rexGiftStudio textarea{min-height:76px;resize:vertical}
+    #rexGiftStudio input:focus,#rexGiftStudio select:focus,#rexGiftStudio textarea:focus{outline:none;border-color:var(--gs-ink)}
+    #rexGiftStudio .gs-check{display:flex!important;align-items:center;gap:10px;font-size:13px!important;letter-spacing:0!important;text-transform:none!important;color:var(--gs-ink)!important;font-weight:500!important}
+    #rexGiftStudio .gs-check input{width:18px;height:18px;accent-color:var(--gs-green)}
+    #rexGiftStudio .gs-form-actions{grid-column:1/-1;display:flex;gap:12px;padding-top:16px;border-top:1px solid var(--gs-line)}
+    #rexGiftStudio .gs-cost{margin-top:30px;padding-top:20px;border-top:1px solid var(--gs-line)}
+    #rexGiftStudio .gs-cost-grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin-top:14px}
+    #rexGiftStudio .gs-kpi{padding:14px;border:1px solid var(--gs-line);background:#fff}
+    #rexGiftStudio .gs-kpi span{display:block;font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;color:var(--gs-muted)}
+    #rexGiftStudio .gs-kpi strong{display:block;margin-top:8px;font:500 22px/1 var(--rex-serif,'Cormorant Garamond',Georgia,serif)}
+    #rexGiftStudio .gs-kpi small{display:block;margin-top:6px;font-size:11px;color:var(--gs-muted)}
+    .rex-admin-gifts{font-family:var(--rex-sans,'DM Sans',Arial,sans-serif);margin-top:14px;padding:14px;border:1px solid #d9c8ad;background:#fbf7ef}
+    .rex-admin-gifts strong.t{display:block;margin-bottom:8px;font-size:10px;font-weight:600;letter-spacing:.18em;color:#8a7553}
+    .rex-admin-gift{display:grid;grid-template-columns:54px 1fr;gap:12px;align-items:center;padding:6px 0}
     .rex-admin-gift .i{width:54px;height:54px;background:#efe8dc center/cover no-repeat;border:1px solid #e0d6c6}
-    .rex-admin-gift small{display:block;color:#6b665e}
-    .rex-admin-pack{margin-top:8px;padding:8px 10px;background:#242621;color:#fff;font:600 11px Arial;letter-spacing:.05em}
-    @media(max-width:700px){#rexGiftStudio form{grid-template-columns:1fr}}
+    .rex-admin-gift small{display:block;color:#6b665e;font-size:11px}
+    .rex-admin-pack{margin-top:10px;padding:9px 12px;background:#1c1d19;color:#fff;font-size:11px;font-weight:600;letter-spacing:.08em}
+    @media(max-width:1100px){#rexGiftStudio .gs-slots,#rexGiftStudio .gs-cost-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+    @media(max-width:760px){#rexGiftStudio form{grid-template-columns:1fr}#rexGiftStudio .gs-fields{grid-template-columns:1fr}#rexGiftStudio .gs-row{grid-template-columns:48px 1fr auto}#rexGiftStudio .gs-row .gs-col{display:none}#rexGiftStudio .gs-thumb{width:48px;height:48px}}
+    @media(max-width:480px){#rexGiftStudio .gs-slots,#rexGiftStudio .gs-cost-grid{grid-template-columns:1fr}}
     `; document.head.append(s);
   }
   function giftLine(g, withCost) {
@@ -242,109 +279,149 @@
 
   function initGiftStudio() {
     const page = document.getElementById("adminPage");
+    const TYPES = ["welcome", "birthday", "gold_upgrade", "platinum_upgrade"];
+    const hideOldInventoryTab = () => {
+      document.querySelectorAll("#rexLoyaltyV2Management .rex-loyalty-tab").forEach(b => {
+        if (/^\s*Gift Inventory/i.test(b.textContent)) { b.hidden = true; if (b.getAttribute("aria-pressed") === "true") [...b.parentNode.children].find(x => !x.hidden)?.click(); }
+      });
+    };
     const mount = () => {
+      hideOldInventoryTab();
       const panel = page?.querySelector('[data-admin-panel="loyalty"]');
       if (!panel || page.dataset.rexAdminAuthorized !== "true" || document.getElementById("rexGiftStudio")) return;
       const root = el("section"); root.id = "rexGiftStudio";
-      root.append(el("h2", null, "GIFT STUDIO"), el("p", "gs-sub", "Gift images, bilingual names, stock and cost. Gifts are free to the customer and never count in sales, points or cashback. TEST stock is used only by test-lane orders."));
-      const bar = el("div", "gs-bar"); const add = el("button", null, "ADD GIFT"); const showArch = el("label"); const chk = el("input"); chk.type = "checkbox"; showArch.append(chk, document.createTextNode(" Show archived"));
-      const refresh = el("button", "gs-ghost", "REFRESH"); bar.append(add, refresh, showArch); root.append(bar);
-      const formSlot = el("div"); const grid = el("div", "gs-grid"); const msg = el("p", "gs-msg"); root.append(formSlot, msg, grid);
-      const cost = el("div", "gs-cost"); root.append(cost);
+      const head = el("div", "gs-head"); const ht = el("div");
+      ht.append(el("p", "gs-eyebrow", "R-EX Rewards"), el("h2", null, "Gift Studio"),
+        el("p", "gs-sub", "One gift per reward type. Free to the customer, never counted in sales, points or cashback. Cost is recorded per order."));
+      const add = el("button", null, "Add gift"); head.append(ht, add);
+      const msg = el("p", "gs-msg"); const formSlot = el("div"); const slots = el("div", "gs-slots");
+      const listH = el("div", "gs-list-h"); const chkL = el("label"); const chk = el("input"); chk.type = "checkbox"; chkL.append(chk, document.createTextNode("Show archived"));
+      listH.append(el("h3", null, "All gifts"), chkL);
+      const list = el("div"); const cost = el("div", "gs-cost");
+      root.append(head, msg, formSlot, slots, listH, list, cost);
       panel.prepend(root);
+      const say = (t, ok) => { msg.textContent = t || ""; msg.className = "gs-msg" + (ok ? " ok" : ""); };
+
       const load = async () => {
-        msg.textContent = "";
-        const { data, error } = await rexSupabase.from("loyalty_gift_inventory").select("*").order("gift_type").order("created_at");
-        if (error) { msg.textContent = "Could not load gifts."; return; }
-        grid.replaceChildren();
-        (data || []).filter(g => chk.checked || !g.archived_at).forEach(g => grid.append(card(g)));
-        if (!grid.children.length) grid.append(el("p", null, "No gifts yet. Add one per gift type (Welcome, Birthday, Gold level-up, Platinum level-up)."));
+        const { data, error } = await rexSupabase.from("loyalty_gift_inventory").select("*").order("created_at");
+        if (error) { say("Could not load gifts. Refresh the page."); return; }
+        const all = data || [];
+        slots.replaceChildren(...TYPES.map(t => slot(t, all.filter(g => g.gift_type === t && !g.archived_at))));
+        list.replaceChildren();
+        const rows = all.filter(g => chk.checked || !g.archived_at);
+        if (!rows.length) list.append(el("p", "gs-sub", "No gifts yet."));
+        rows.forEach(g => list.append(row(g)));
         loadCost();
       };
+      function slot(type, gifts) {
+        const live = gifts.filter(g => !g.is_test);
+        const g = live.find(x => x.is_active && x.stock_quantity > 0) || live.find(x => x.is_active) || live[0] || gifts[0];
+        const box = el("article", "gs-slot" + (g ? "" : " is-empty"));
+        if (!g) {
+          const e = el("div", "gs-empty"); e.append(el("span", "gs-type", TYPE_EN[type]), el("span", null, "No gift set for this reward."));
+          const b = el("button", "gs-ghost", "Add " + TYPE_EN[type].toLowerCase() + " gift"); b.onclick = () => openForm(null, type); e.append(b); box.append(e); return box;
+        }
+        const img = el("div", "gs-slot-img"); if (safeImg(g.image_url)) img.style.backgroundImage = `url("${g.image_url}")`;
+        const badge = !g.is_active ? ["Inactive", "warn"] : g.stock_quantity <= 0 ? ["Out of stock", "warn"] : g.stock_quantity <= 3 ? [`Low · ${g.stock_quantity} left`, "warn"] : [`${g.stock_quantity} in stock`, ""];
+        img.append(el("span", badge[1], badge[0]));
+        const b = el("div", "gs-slot-body"); const t = el("span", "gs-type", TYPE_EN[type]); if (g.is_test) t.append(el("span", "gs-tag test", "TEST"));
+        const ar = el("span", "gs-ar", g.name_ar || "Arabic name missing"); ar.dir = "rtl";
+        const meta = el("div", "gs-meta"); meta.append(el("span"), el("span")); meta.children[0].append("Stock ", el("b", null, String(g.stock_quantity))); meta.children[1].append("Cost ", el("b", null, "AED " + Number(g.unit_cost).toFixed(2)));
+        b.append(t, el("span", "gs-name", g.name_en || g.name), ar, meta);
+        const a = el("div", "gs-slot-actions"); const e = el("button", "gs-link", "Edit"); e.onclick = () => openForm(g); a.append(e);
+        box.append(img, b, a); return box;
+      }
+      function row(g) {
+        const r = el("div", "gs-row" + (g.is_active && !g.archived_at ? "" : " is-off"));
+        const th = el("div", "gs-thumb"); if (safeImg(g.image_url)) th.style.backgroundImage = `url("${g.image_url}")`;
+        const n = el("div"); const nm = el("span", null, g.name_en || g.name);
+        nm.append(el("span", "gs-tag " + (g.archived_at ? "off" : g.is_active ? "on" : "off"), g.archived_at ? "ARCHIVED" : g.is_active ? "ACTIVE" : "INACTIVE"));
+        if (g.is_test) nm.append(el("span", "gs-tag test", "TEST"));
+        n.append(nm, el("small", null, `${TYPE_EN[g.gift_type]} · ${g.name}`));
+        const c1 = el("div", "gs-col"); c1.append(el("small", null, "Stock"), document.createTextNode(String(g.stock_quantity)));
+        const c2 = el("div", "gs-col"); c2.append(el("small", null, "Unit cost"), document.createTextNode("AED " + Number(g.unit_cost).toFixed(2)));
+        const c3 = el("div", "gs-col"); c3.append(el("small", null, "Updated"), document.createTextNode((d => isNaN(d) ? "—" : d.toLocaleDateString("en-GB"))(new Date(g.updated_at || g.created_at))));
+        const acts = el("div", "gs-acts");
+        if (!g.archived_at) {
+          const e = el("button", "gs-link", "Edit"); e.onclick = () => openForm(g);
+          const d = el("button", "gs-link danger", "Delete"); d.onclick = () => remove(g, d); acts.append(e, d);
+        }
+        r.append(th, n, c1, c2, c3, acts); return r;
+      }
+      async function remove(g, btn) {
+        if (!confirm(`Delete "${g.name_en || g.name}"?\n\nIf it was ever reserved or delivered with an order, it will be archived instead so order history stays intact.`)) return;
+        btn.disabled = true; const { data, error } = await rexSupabase.rpc("rex_v2_admin_delete_gift", { p_id: g.id });
+        if (error) { say("Delete failed: " + error.message); btn.disabled = false; return; }
+        if (data?.result === "deleted" && data.image_path) await rexSupabase.storage.from(BUCKET).remove([data.image_path]);
+        say(data?.result === "archived" ? "Archived — this gift is linked to past orders." : "Gift deleted.", true); load();
+      }
       const loadCost = async () => {
         const now = new Date(); const from = new Date(now.getFullYear(), now.getMonth(), 1);
         const { data, error } = await rexSupabase.rpc("rex_v2_admin_gift_cost_summary", { p_from: from.toISOString(), p_to: new Date(now.getTime() + 864e5).toISOString(), p_include_test: false });
-        cost.replaceChildren(el("strong", null, "GIFT COST THIS MONTH (live orders)"));
-        if (error) { cost.append(el("p", null, "Unavailable.")); return; }
-        const tb = el("table"); const h = el("tr"); ["Type", "Delivered", "Delivered cost", "Reserved (to pack)", "Reserved cost"].forEach(x => h.append(el("th", null, x))); tb.append(h);
-        let tot = 0; (data || []).forEach(r => { tot += Number(r.delivered_cost); const tr = el("tr"); [TYPE_EN[r.gift_type], r.delivered_count, "AED " + Number(r.delivered_cost).toFixed(2), r.reserved_count, "AED " + Number(r.reserved_cost).toFixed(2)].forEach(x => tr.append(el("td", null, String(x)))); tb.append(tr); });
-        const tr = el("tr"); ["Total", "", "AED " + tot.toFixed(2), "", ""].forEach(x => tr.append(el("td", null, x))); tb.append(tr); cost.append(tb);
+        cost.replaceChildren(el("h3", null, "Gift cost · " + now.toLocaleString("en-GB", { month: "long", year: "numeric" })));
+        if (error) { cost.append(el("p", "gs-sub", "Unavailable.")); return; }
+        const grid = el("div", "gs-cost-grid");
+        TYPES.forEach(t => {
+          const r = (data || []).find(x => x.gift_type === t) || { delivered_count: 0, delivered_cost: 0, reserved_count: 0 };
+          const k = el("div", "gs-kpi"); k.append(el("span", null, TYPE_EN[t]), el("strong", null, "AED " + Number(r.delivered_cost).toFixed(2)), el("small", null, `${r.delivered_count} delivered · ${r.reserved_count} to pack`)); grid.append(k);
+        });
+        cost.append(grid);
       };
-      function card(g) {
-        const c = el("article", "gs-card" + (g.is_active ? "" : " is-off")); const im = el("div", "gs-img", safeImg(g.image_url) ? "" : "NO IMAGE");
-        if (safeImg(g.image_url)) im.style.backgroundImage = `url("${g.image_url}")`;
-        const b = el("div", "gs-body"); const pills = el("div");
-        pills.append(el("span", "gs-pill", TYPE_EN[g.gift_type]));
-        if (g.is_test) pills.append(el("span", "gs-pill test", "TEST"));
-        pills.append(el("span", "gs-pill" + (g.stock_quantity <= 2 ? " low" : ""), `Stock ${g.stock_quantity}`));
-        pills.append(el("span", "gs-pill", g.archived_at ? "Archived" : g.is_active ? "Active" : "Inactive"));
-        b.append(pills, el("strong", null, g.name_en || g.name), el("span", null, g.name_ar || "— Arabic name missing"), el("small", null, `Internal: ${g.name} · Cost AED ${Number(g.unit_cost).toFixed(2)}`));
-        c.append(im, b);
-        if (!g.archived_at) {
-          const a = el("div", "gs-actions"); const e = el("button", "gs-ghost", "EDIT"); const d = el("button", "gs-danger", "DELETE");
-          e.onclick = () => openForm(g);
-          d.onclick = async () => {
-            if (!confirm(`Delete "${g.name_en || g.name}"? If it was ever given to a customer it will be archived instead, keeping order history.`)) return;
-            d.disabled = true; const { data, error } = await rexSupabase.rpc("rex_v2_admin_delete_gift", { p_id: g.id });
-            if (error) { msg.textContent = "Delete failed: " + error.message; d.disabled = false; return; }
-            if (data?.result === "deleted" && data.image_path) await rexSupabase.storage.from(BUCKET).remove([data.image_path]);
-            msg.textContent = data?.result === "archived" ? "Gift archived (it is linked to past orders)." : "Gift deleted."; load();
-          };
-          a.append(e, d); c.append(a);
-        }
-        return c;
-      }
-      function openForm(g) {
-        formSlot.replaceChildren(); msg.textContent = "";
-        const f = el("form"); const field = (label, name, type = "text", val = "", full = false, attrs = {}) => {
-          const l = el("label", full ? "full" : null, label); const i = type === "textarea" ? el("textarea") : el("input"); if (type !== "textarea") i.type = type;
-          i.name = name; i.value = val ?? ""; Object.assign(i, attrs); l.append(i); f.append(l); return i;
+      function openForm(g, presetType) {
+        formSlot.replaceChildren(); say("");
+        const f = el("form"); const title = el("div", "gs-form-title");
+        title.append(el("strong", null, g ? "Edit gift" : "New gift"), el("span", "gs-type", g ? TYPE_EN[g.gift_type] + (g.is_test ? " · TEST" : "") : ""));
+        const media = el("div", "gs-media"); const prev = el("div", "gs-preview", "No image");
+        const fileL = el("label", "gs-file", "Upload image"); const file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp"; fileL.append(file);
+        const rm = el("button", "gs-link danger", "Remove image"); rm.type = "button";
+        media.append(prev, fileL, rm, el("p", "gs-hint", "Square JPG, PNG or WebP, up to 5 MB. Shown to customers in cart, checkout and their orders."));
+        const fields = el("div", "gs-fields");
+        const field = (label, type = "text", val = "", cls = null, attrs = {}) => {
+          const l = el("label", cls, label); const i = type === "textarea" ? el("textarea") : el("input"); if (type !== "textarea") i.type = type;
+          i.value = val ?? ""; Object.assign(i, attrs); if (attrs.dir) l.dir = attrs.dir; l.append(i); fields.append(l); return i;
         };
-        f.append(el("strong", "full", g ? `Edit gift · ${TYPE_EN[g.gift_type]}${g.is_test ? " · TEST" : ""}` : "New gift"));
-        const internal = field("Internal name (admin only)", "name", "text", g?.name, true, { required: true, maxLength: 120 });
         let type = null, pool = null;
         if (!g) {
-          const l = el("label", null, "Gift type"); type = el("select"); Object.entries(TYPE_EN).forEach(([k, v]) => { const o = el("option", null, v); o.value = k; type.append(o); }); l.append(type); f.append(l);
-          const l2 = el("label", null, "Stock pool"); pool = el("select"); [["false", "LIVE — real customers"], ["true", "TEST — test-lane orders only"]].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; pool.append(o); }); l2.append(pool); f.append(l2);
+          const l = el("label", null, "Reward type"); type = el("select"); TYPES.forEach(k => { const o = el("option", null, TYPE_EN[k]); o.value = k; type.append(o); }); if (presetType) type.value = presetType; l.append(type); fields.append(l);
+          const l2 = el("label", null, "Stock pool"); pool = el("select"); [["false", "Live — real customers"], ["true", "Test — test-lane orders only"]].forEach(([v, t]) => { const o = el("option", null, t); o.value = v; pool.append(o); }); l2.append(pool); fields.append(l2);
         }
-        const nEn = field("Name (English)", "name_en", "text", g?.name_en, false, { maxLength: 120 });
-        const nAr = field("الاسم (عربي)", "name_ar", "text", g?.name_ar, false, { maxLength: 120, dir: "rtl" });
-        const dEn = field("Description (English)", "description_en", "textarea", g?.description_en, false, { maxLength: 600 });
-        const dAr = field("الوصف (عربي)", "description_ar", "textarea", g?.description_ar, false, { maxLength: 600, dir: "rtl" });
-        const stock = field("Stock quantity", "stock", "number", g?.stock_quantity ?? 0, false, { min: 0, step: 1, required: true });
-        const costI = field("Unit cost (AED)", "unit_cost", "number", g?.unit_cost ?? 0, false, { min: 0, step: "0.01", required: true });
-        const imgL = el("label", "full", "Gift image (JPG, PNG or WebP, up to 5 MB)"); const prev = el("div", "gs-preview"); const file = el("input"); file.type = "file"; file.accept = "image/jpeg,image/png,image/webp";
-        const rm = el("button", "gs-ghost", "REMOVE IMAGE"); rm.type = "button";
+        const nEn = field("Customer name · English", "text", g?.name_en, null, { maxLength: 120, required: true });
+        const nAr = field("اسم الهدية · عربي", "text", g?.name_ar, null, { maxLength: 120, dir: "rtl", required: true });
+        const dEn = field("Description · English (optional)", "textarea", g?.description_en, null, { maxLength: 600 });
+        const dAr = field("الوصف · عربي (اختياري)", "textarea", g?.description_ar, null, { maxLength: 600, dir: "rtl" });
+        const stock = field("Stock", "number", g?.stock_quantity ?? 0, null, { min: 0, step: 1, required: true });
+        const costI = field("Unit cost (AED)", "number", g?.unit_cost ?? 0, null, { min: 0, step: "0.01", required: true });
+        const internal = field("Internal reference (admin only)", "text", g?.name, "full", { maxLength: 120, placeholder: "e.g. Welcome pouch · batch Dec 2026" });
+        const actL = el("label", "full gs-check"); const act = el("input"); act.type = "checkbox"; act.checked = g ? !!g.is_active : true; actL.append(act, document.createTextNode("Active — offer to eligible customers while in stock")); fields.append(actL);
         let imgPath = g?.image_path || null, imgUrl = g?.image_url || null, pending = null;
-        const show = u => { prev.style.backgroundImage = u ? `url("${u}")` : "none"; };
+        const show = u => { prev.style.backgroundImage = u ? `url("${u}")` : "none"; prev.textContent = u ? "" : "No image"; rm.hidden = !u; };
         show(imgUrl);
-        file.onchange = () => { const fl = file.files[0]; if (!fl) return; if (!/^image\/(jpeg|png|webp)$/.test(fl.type) || fl.size > 5242880) { msg.textContent = "Use a JPG, PNG or WebP under 5 MB."; file.value = ""; return; } pending = fl; show(URL.createObjectURL(fl)); };
+        file.onchange = () => { const fl = file.files[0]; if (!fl) return; if (!/^image\/(jpeg|png|webp)$/.test(fl.type) || fl.size > 5242880) { say("Use a JPG, PNG or WebP under 5 MB."); file.value = ""; return; } pending = fl; show(URL.createObjectURL(fl)); };
         rm.onclick = () => { pending = null; imgPath = null; imgUrl = null; file.value = ""; show(null); };
-        const tools = el("div", "gs-tools"); tools.append(file, rm); imgL.append(prev, tools); f.append(imgL);
-        const actL = el("label", "full"); const act = el("input"); act.type = "checkbox"; act.checked = !!g?.is_active; actL.append(act, document.createTextNode(" Active (shown to eligible customers when in stock)")); f.append(actL);
-        const save = el("button", null, "SAVE GIFT"); save.type = "submit"; const cancel = el("button", "gs-ghost", "CANCEL"); cancel.type = "button"; cancel.onclick = () => formSlot.replaceChildren();
-        const btns = el("div", "full"); btns.style.cssText = "display:flex;gap:10px"; btns.append(save, cancel); f.append(btns);
+        const acts = el("div", "gs-form-actions"); const save = el("button", null, "Save gift"); save.type = "submit"; const cancel = el("button", "gs-ghost", "Cancel"); cancel.type = "button"; cancel.onclick = () => formSlot.replaceChildren();
+        acts.append(save, cancel);
+        f.append(title, media, fields, acts);
         f.onsubmit = async ev => {
-          ev.preventDefault(); msg.textContent = ""; save.disabled = true;
+          ev.preventDefault(); say(""); save.disabled = true;
           try {
             if (pending) {
               const gt = g?.gift_type || type.value; const ext = pending.type === "image/png" ? "png" : pending.type === "image/webp" ? "webp" : "jpg";
               const p = `gifts/${gt}/${crypto.randomUUID()}.${ext}`;
               const up = await rexSupabase.storage.from(BUCKET).upload(p, pending, { contentType: pending.type, upsert: false, cacheControl: "31536000" });
               if (up.error) throw new Error("Image upload failed: " + up.error.message);
-              imgPath = p; imgUrl = rexSupabase.storage.from(BUCKET).getPublicUrl(p).data.publicUrl;
+              imgPath = p; imgUrl = rexSupabase.storage.from(BUCKET).getPublicUrl(p).data.publicUrl; pending = null;
             }
-            const payload = { name: internal.value, stock_quantity: Number(stock.value), unit_cost: Number(costI.value), is_active: act.checked,
+            const payload = { name: internal.value.trim() || nEn.value.trim(), stock_quantity: Number(stock.value), unit_cost: Number(costI.value), is_active: act.checked,
               name_en: nEn.value, name_ar: nAr.value, description_en: dEn.value, description_ar: dAr.value, image_path: imgPath, image_url: imgUrl };
             if (g) payload.expected_stock = g.stock_quantity; else { payload.gift_type = type.value; payload.is_test = pool.value === "true"; }
             const { error } = await rexSupabase.rpc("rex_v2_admin_save_gift", { p_id: g?.id || null, p: payload });
             if (error) throw new Error(error.message);
-            formSlot.replaceChildren(); load();
-          } catch (e) { msg.textContent = e.message || "Save failed."; } finally { save.disabled = false; }
+            formSlot.replaceChildren(); say("Gift saved.", true); load();
+          } catch (e) { say(e.message || "Save failed."); } finally { save.disabled = false; }
         };
         formSlot.append(f); f.scrollIntoView({ behavior: "smooth", block: "start" });
       }
-      add.onclick = () => openForm(null); refresh.onclick = load; chk.onchange = load;
+      add.onclick = () => openForm(null); chk.onchange = load;
       load();
     };
     new MutationObserver(mount).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-rex-admin-authorized"] });
