@@ -1,10 +1,10 @@
-/* R-EX Gifts v1 — customer + admin gift experience.
-   STAGING ONLY: runs on *.webflow.io unless window.REX_GIFTS_LIVE === true.
+/* R-EX Gifts v1.0.1 — customer + admin gift experience.
+   Approved for production 2026-12-10 (r-exllc.com + webflow.io staging).
    Depends on the global `rexSupabase` client already loaded by the site. */
 (() => {
   "use strict";
   const host = location.hostname;
-  if (!(host.endsWith(".webflow.io") || window.REX_GIFTS_LIVE === true)) return;
+  if (!(host.endsWith(".webflow.io") || host === "r-exllc.com" || host === "www.r-exllc.com" || window.REX_GIFTS_LIVE === true)) return;
   if (window.__rexGiftsV1) return; window.__rexGiftsV1 = true;
 
   const path = location.pathname.replace(/\/+$/, "") || "/";
@@ -32,7 +32,7 @@
   .rexg-img{width:76px;height:76px;background:#efe8dc center/cover no-repeat;border:1px solid #e3d9ca}
   .rexg-tag{display:inline-block;margin-bottom:5px;font:600 9px/1 "DM Sans",Arial,sans-serif;letter-spacing:.2em;text-transform:uppercase;color:#8a7553}
   .rexg[dir=rtl] .rexg-tag{letter-spacing:0;font:600 11px/1.3 "IBM Plex Sans Arabic",Arial,sans-serif}
-  .rexg-name{display:block;font:italic 400 21px/1.15 "Cormorant Garamond",Cardo,Georgia,serif;color:#171715}
+  .rexg-name{display:block;font:500 22px/1.2 "Cormorant Garamond",Cardo,Georgia,serif;letter-spacing:.02em;color:#171715}
   .rexg[dir=rtl] .rexg-name{font:700 17px/1.5 Amiri,"IBM Plex Sans Arabic",serif;font-style:normal}
   .rexg-desc{margin:5px 0 0;font:400 12px/1.5 "DM Sans",Arial,sans-serif;color:#5f5a52}
   .rexg[dir=rtl] .rexg-desc{font-family:"IBM Plex Sans Arabic",Arial,sans-serif}
@@ -49,7 +49,7 @@
   const el = (tag, cls, text) => { const n = document.createElement(tag); if (cls) n.className = cls; if (text != null) n.textContent = text; return n; };
   const money = v => (AR ? "AED " : "AED ") + Number(v || 0).toFixed(2);
   const nameOf = g => (AR ? g.name_ar : g.name_en) || g.name_en || g.name_ar || T.types[g.gift_type] || g.gift_type;
-  const descOf = g => (AR ? g.description_ar : g.description_en) || "";
+  const descOf = g => { const d = ((AR ? g.description_ar : g.description_en) || "").trim(); return d && d.toLowerCase() !== String(nameOf(g)).trim().toLowerCase() ? d : ""; };
   const safeImg = u => typeof u === "string" && u.startsWith("https://duokcqcxgveudjtpomho.supabase.co/storage/v1/object/public/rex-gift-images/") ? u : "";
 
   function giftBlock(gifts, opts = {}) {
