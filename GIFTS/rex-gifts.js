@@ -1,4 +1,4 @@
-/* R-EX Gifts v1.0.2 — customer + admin gift experience.
+/* R-EX Gifts v1.0.3 — customer + admin gift experience.
    Approved for production 2026-12-10 (r-exllc.com + webflow.io staging).
    Depends on the global `rexSupabase` client already loaded by the site. */
 (() => {
@@ -172,6 +172,8 @@
     #rexGiftStudio{--gs-ink:var(--ac-ink,#1c1d19);--gs-panel:var(--ac-panel,#fffcf7);--gs-paper:var(--ac-paper,#f5f2ed);--gs-line:var(--ac-line,#d9d1c6);--gs-muted:var(--ac-muted,#766f66);--gs-gold:var(--ac-gold,#aa8b64);--gs-green:var(--ac-green,#32574a);--gs-red:var(--ac-red,#a64f43);
       margin:0 0 36px;padding:clamp(18px,3vw,34px);border:1px solid var(--gs-line);background:var(--gs-panel);color:var(--gs-ink);font-family:var(--rex-sans,'DM Sans',Montserrat,Arial,sans-serif)}
     #rexGiftStudio *{box-sizing:border-box}
+    .gs-away{display:none!important}
+    #rexGiftStudio.gs-on{display:block!important}
     #rexGiftStudio .gs-head{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:flex-end;gap:18px;padding-bottom:22px;border-bottom:1px solid var(--gs-line)}
     #rexGiftStudio .gs-eyebrow{margin:0 0 8px;font-size:11px;font-weight:600;letter-spacing:.22em;text-transform:uppercase;color:var(--gs-gold)}
     #rexGiftStudio h2{margin:0;font:400 clamp(28px,3vw,38px)/1.05 var(--rex-serif,'Cormorant Garamond',Georgia,serif);letter-spacing:0;text-transform:none}
@@ -299,7 +301,8 @@
       listH.append(el("h3", null, "All gifts"), chkL);
       const list = el("div"); const cost = el("div", "gs-cost");
       root.append(head, msg, formSlot, slots, listH, list, cost);
-      panel.prepend(root);
+      root.classList.add("gs-away");
+      panel.append(root);
       const say = (t, ok) => { msg.textContent = t || ""; msg.className = "gs-msg" + (ok ? " ok" : ""); };
 
       const load = async () => {
@@ -424,8 +427,34 @@
       add.onclick = () => openForm(null); chk.onchange = load;
       load();
     };
-    new MutationObserver(mount).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-rex-admin-authorized"] });
-    mount();
+    const KEY = "rexGiftStudioTab";
+    const setStudio = on => {
+      const studio = document.getElementById("rexGiftStudio"); if (!studio) return;
+      const view = studio.parentElement; const bar = view.querySelector(":scope > .rexl-tabs");
+      try { localStorage.setItem(KEY, on ? "1" : "0"); } catch {}
+      [...view.children].forEach(c => {
+        if (c === studio || c === bar || c.classList.contains("admin-section-header")) return;
+        c.classList.toggle("gs-away", on);
+      });
+      studio.classList.toggle("gs-away", !on); studio.classList.toggle("gs-on", on);
+      if (on) studio.classList.remove("rexl-hide");
+      bar?.querySelectorAll(".rexl-tab").forEach(t => t.setAttribute("aria-selected", String(on ? t.dataset.gs === "1" : t.dataset.gs !== "1" && t.getAttribute("aria-selected") === "true")));
+    };
+    const ensureTab = () => {
+      const studio = document.getElementById("rexGiftStudio"); if (!studio) return;
+      const bar = studio.parentElement.querySelector(":scope > .rexl-tabs");
+      if (!bar) { studio.classList.remove("gs-away"); return; }
+      if (bar.querySelector('[data-gs="1"]')) return;
+      bar.querySelectorAll(".rexl-tab").forEach(t => { if (!t.__gs) { t.__gs = 1; t.addEventListener("click", () => setStudio(false), true); } });
+      const b = document.createElement("button"); b.type = "button"; b.className = "rexl-tab"; b.setAttribute("role", "tab"); b.dataset.gs = "1"; b.textContent = "Gift Studio";
+      b.addEventListener("click", () => setStudio(true));
+      bar.append(b);
+      let on = false; try { on = localStorage.getItem(KEY) === "1"; } catch {}
+      setStudio(on);
+    };
+    const tick = () => { mount(); ensureTab(); };
+    new MutationObserver(tick).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["data-rex-admin-authorized"] });
+    tick();
   }
 
   waitForClient(() => {
