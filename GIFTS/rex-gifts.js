@@ -255,19 +255,49 @@
   }
   function initAdminOrders() {
     let byNumber = new Map(); let loaded = false;
+    let interval = null, generation = 0, loading = false, reconcileTimer, renderTimer;
+    const pageAuthorized = () => document.getElementById("adminPage")?.dataset.rexAdminAuthorized === "true";
+    const clearGiftRows = () => document.querySelectorAll(".rex-admin-gifts").forEach(box => box.remove());
+    const stop = () => {
+      generation++; loading = false; loaded = false; byNumber = new Map();
+      if (interval !== null) { clearInterval(interval); interval = null; }
+      clearGiftRows();
+    };
+    // Browser gating only avoids unnecessary reads. RLS remains the security boundary.
+    const authorized = async () => {
+      if (!pageAuthorized()) return false;
+      const { data, error } = await rexSupabase.auth.getSession();
+      if (error || !data?.session) return false;
+      const assurance = await rexSupabase.auth.mfa.getAuthenticatorAssuranceLevel();
+      return !assurance.error && assurance.data?.currentLevel === "aal2" && pageAuthorized();
+    };
     const load = async () => {
-      const { data, error } = await rexSupabase.from("order_gift_snapshots").select("order_id,gift_type,entitlement_key,internal_name,name_en,name_ar,image_url,quantity,unit_cost,status,release_reason,is_test,orders(order_number)").order("reserved_at", { ascending: false }).limit(1000);
-      if (error) return; byNumber = new Map();
-      for (const g of data || []) { const k = g.orders?.order_number || g.order_id; if (!byNumber.has(k)) byNumber.set(k, []); byNumber.get(k).push(g); }
-      loaded = true; apply();
+      if (loading) return;
+      const run = generation; loading = true;
+      try {
+        const allowed = await authorized();
+        if (run !== generation) return;
+        if (!allowed) { stop(); return; }
+        const { data, error } = await rexSupabase.from("order_gift_snapshots").select("order_id,gift_type,entitlement_key,internal_name,name_en,name_ar,image_url,quantity,unit_cost,status,release_reason,is_test,orders(order_number)").order("reserved_at", { ascending: false }).limit(1000);
+        if (run !== generation || !pageAuthorized()) return;
+        if (error) { if (error.code === "42501" || error.code === "PGRST301") stop(); return; }
+        byNumber = new Map();
+        for (const g of data || []) { const k = g.orders?.order_number || g.order_id; if (!byNumber.has(k)) byNumber.set(k, []); byNumber.get(k).push(g); }
+        loaded = true; apply();
+      } catch (_) {
+        if (run === generation) stop();
+      } finally {
+        if (run === generation) loading = false;
+      }
     };
     const apply = () => {
-      if (!loaded) return;
+      if (!loaded || !pageAuthorized()) return;
       document.querySelectorAll(".admin-order-card").forEach(card => {
         const num = card.querySelector(".admin-order-number")?.textContent.trim(); const list = byNumber.get(num) || [];
         const sig = list.map(g => g.status).join(",");
         const prev = card.querySelector(".rex-admin-gifts");
-        if (!list.length || (prev && prev.dataset.sig === sig)) return; prev?.remove();
+        if (!list.length) { prev?.remove(); return; }
+        if (prev && prev.dataset.sig === sig) return; prev?.remove();
         const box = el("div", "rex-admin-gifts"); box.dataset.sig = sig; box.append(el("strong", "t", "COMPLIMENTARY GIFTS (NOT INVOICED)"));
         list.forEach(g => box.append(giftLine(g, true)));
         const toPack = list.filter(g => g.status === "reserved");
@@ -275,8 +305,32 @@
         (card.querySelector(".admin-order-items") || card.querySelector(".admin-order-details") || card).after(box);
       });
     };
-    let t; new MutationObserver(() => { clearTimeout(t); t = setTimeout(apply, 250); }).observe(document.body, { childList: true, subtree: true });
-    load(); setInterval(load, 60000);
+    const reconcile = async () => {
+      if (!pageAuthorized()) { stop(); return; }
+      if (interval !== null) return;
+      const run = generation;
+      try {
+        const allowed = await authorized();
+        if (run !== generation || interval !== null) return;
+        if (!allowed) { stop(); return; }
+        interval = setInterval(load, 60000);
+        load();
+      } catch (_) { if (run === generation) stop(); }
+    };
+    const schedule = () => { clearTimeout(reconcileTimer); reconcileTimer = setTimeout(reconcile, 0); };
+    new MutationObserver(() => {
+      clearTimeout(renderTimer); renderTimer = setTimeout(apply, 250);
+    }).observe(document.body, { childList: true, subtree: true });
+    new MutationObserver(() => {
+      if (!pageAuthorized()) stop();
+      else schedule();
+    }).observe(document.body, { attributes: true, subtree: true, attributeFilter: ["data-rex-admin-authorized"] });
+    rexSupabase.auth.onAuthStateChange((event, session) => {
+      // Never call async auth methods from inside the auth callback.
+      stop(); clearTimeout(reconcileTimer);
+      if (event !== "SIGNED_OUT" && session) schedule();
+    });
+    schedule();
   }
 
   function initGiftStudio() {
